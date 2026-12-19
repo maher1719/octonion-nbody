@@ -258,6 +258,6 @@ Author & Citation
 
 License
 
-Released under the MIT License.
+Released under the Apache v2 License.
 
 
