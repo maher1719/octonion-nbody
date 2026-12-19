@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/maher1719/octonionnbody/blob/main/outputs/cropped.gif">
-    <img src="https://githubusercontent.com" alt="Octonion N-body demo" width="720">
+    <img src="https://github.com/maher1719/octonion-nbody/blob/main/outputs/cropped.gif" alt="Octonion N-body demo" width="720">
   </a>
 </p>
 
