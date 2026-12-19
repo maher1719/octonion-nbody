@@ -2,11 +2,11 @@ cff-version: 1.2.0
 message: "If you use octonion-nbody in research, benchmarks, or teaching, please cite it using this metadata."
 title: "octonion-nbody: Octonionic Non-Associative N-Body Gravity Testbed"
 type: software
-version: "0.2.4"
+version: "0.2.5"
 date-released: "2026-12-19"
 license: Apache-2.0
 repository-code: "https://github.com/maher1719/octonion-nbody"
-url: "https://github.com</maher1719/octonion-nbody"
+url: "https://github.com/maher1719/octonion-nbody"
 abstract: >-
   CPU (NumPy) and GPU (CUDA/CuPy) N-body simulator modeling pairwise interactions
   derived from an octonionic associator norm with Velocity Verlet integration,

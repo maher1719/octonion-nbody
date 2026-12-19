@@ -17,14 +17,14 @@ class NonAssociativeGravityLaw:
         calibrate_isotropy: bool = True,
         algebra: OctonionAlgebra | None = None,
     ) -> None:
+        if not np.isfinite(softening_length) or softening_length <= 0.0:
+            raise ValueError("softening_length must be a finite, strictly positive number.")
         self.gravitational_constant = gravitational_constant
         self.softening_sq = softening_length**2
         self.algebra = algebra or OctonionAlgebra()
 
-        u = np.array(u_state, dtype=float)
-        u /= np.linalg.norm(u)
-        q = np.array(q_state, dtype=float)
-        q /= np.linalg.norm(q)
+        u = self._unit_octonion(u_state, "u_state")
+        q = self._unit_octonion(q_state, "q_state")
 
         operator = self.algebra.associator_matrix(u, q)
         base_unit = np.zeros(8, dtype=float)
@@ -33,11 +33,28 @@ class NonAssociativeGravityLaw:
         self._offset = operator @ base_unit
         self._spatial_map = operator[:, list(self.SPATIAL_INDICES)]
 
+        singular_values = np.linalg.svd(self._spatial_map, compute_uv=False)
+        if float(np.max(singular_values)) < 1e-12:
+            raise ValueError(
+                "Degenerate vacuum: the associator [E, u, q] vanishes on the spatial directions "
+                "(u and q generate an associative subalgebra, e.g. commuting quaternions), so there "
+                "would be no gravity. Choose u and q with non-commuting components."
+            )
+
         if calibrate_isotropy:
-            singular_values = np.linalg.svd(self._spatial_map, compute_uv=False)
             self.norm_scale = 1.0 / float(np.mean(singular_values))
         else:
             self.norm_scale = 1.0
+
+    @staticmethod
+    def _unit_octonion(state: tuple[float, ...], label: str) -> np.ndarray:
+        arr = np.asarray(state, dtype=float)
+        if arr.shape != (8,):
+            raise ValueError(f"{label} must have exactly 8 components.")
+        norm = float(np.linalg.norm(arr))
+        if not np.isfinite(norm) or norm == 0.0:
+            raise ValueError(f"{label} must be finite with nonzero norm (got a zero or non-finite vector).")
+        return arr / norm
 
     def pair_leakage_and_gradient(
         self, rel: np.ndarray, mass_i: float, mass_j: float
@@ -79,43 +96,6 @@ class NonAssociativeGravityLaw:
             grad += 0.5 * sign * part
         return leakage, grad
 
-    def all_pairs_accelerations_and_potential_old(
-        self, positions: np.ndarray, masses: np.ndarray
-    ) -> tuple[np.ndarray, float]:
-        """Compute exact accelerations (N, 3) and total potential energy in one pass."""
-        n = positions.shape[0]
-        # rel[i, j] = positions[i] - positions[j]
-        rel = positions[:, None, :] - positions[None, :, :]
-        r_sq_raw = np.einsum("ijk,ijk->ij", rel, rel)
-
-        diag_mask = np.eye(n, dtype=bool)
-        softened = (r_sq_raw < self.softening_sq) & (~diag_mask)
-        r_sq = np.where(diag_mask | softened, self.softening_sq, r_sq_raw)
-
-        tension = self.gravitational_constant * (masses[:, None] * masses[None, :]) * self.norm_scale
-        np.fill_diagonal(tension, 0.0)
-
-        # Map rel (N, N, 3) through _spatial_map (8, 3) -> vec (N, N, 8)
-        scale = tension / r_sq
-        vec = self._offset[None, None, :] + scale[:, :, None] * np.einsum(
-            "ab,ijb->ija", self._spatial_map, rel
-        )
-        leakage = np.linalg.norm(vec, axis=-1)
-
-        # Upper triangle gives unique unordered pairs (i < j) for total potential
-        upper = np.triu_indices(n, k=1)
-        potential = -float(np.sum(leakage[upper]))
-
-        safe_leakage = np.where(diag_mask | (leakage < 1e-30), 1.0, leakage)
-        coeff = np.where(diag_mask | (leakage < 1e-30), 0.0, scale / safe_leakage)
-
-        mapped = np.einsum("ab,ija->ijb", self._spatial_map, vec)
-        radial_proj = np.einsum("ijb,ijb->ij", rel, mapped)
-        radial_term = np.where(softened, 0.0, (2.0 / r_sq) * radial_proj)
-
-        pair_forces = coeff[:, :, None] * (mapped - radial_term[:, :, None] * rel)
-        accelerations = np.sum(pair_forces, axis=1) / masses[:, None]
-        return accelerations, potential
     def all_pairs_accelerations_and_potential(
         self,
         positions: np.ndarray,
