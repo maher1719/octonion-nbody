@@ -157,13 +157,66 @@ Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
 
 In the softened close-pair stress test (r < 1e-5 AU), pair potential energy scales near 1e10, so the 1.526e-05 absolute difference corresponds to ~1.5e-15 relative floating-point reduction difference between row-tiled CPU accumulation and block-tiled GPU accumulation.
 
-AI Disclosure
+markdown
+## New Additions (Custom Vacuum, Unified Scenarios & CI)
+
+- **User-defined `(u, q)` algebraic vacuum (`octonion_nbody/vacuum.py`):** Construct immutable 8-component `OctonionState` objects (`from_quaternionic`, `from_split`, `random`, `normalized`, `with_octonionic_perturbation`) and pair them inside `AlgebraicVacuum` (`quaternionic_default`, `weak_octonionic`, `from_json`, `to_json`). Pass `vacuum=...` directly to `SimulationConfig` on both `NBodySimulator` and `CudaNBodySimulator`.
+- **Single-file JSON scenarios (`octonion_nbody/scenario.py`):** Load and save `"bodies"`, `"vacuum"`, and `"simulation"` together via `load_scenario_json`, `load_scenario_dict`, and `save_scenario_json`.
+- **Vacuum video examples (`examples/vacuum_videos.py`):** Render Star-centered 2D precession and 3D rotating-camera inclination-pumping MP4 animations directly from `scenarios/custom_vacuum_rosette.json`.
+- **Packaging & CI:** Supports OS-independent installs across Python `3.10`–`3.15` (`requires-python = ">=3.10,<3.16"`), with GitHub Actions CI (`.github/workflows/ci.yml`) installing `ffmpeg` and running the full `pytest` suite on every push and pull request.
+
+### Custom `(u, q)` vacuum & unified scenario usage
+
+```python
+from octonion_nbody import (
+    AlgebraicVacuum,
+    CudaNBodySimulator,
+    OctonionState,
+    SimulationConfig,
+    SimulationVideoExporter,
+    load_scenario_json,
+)
+
+# Load bodies, vacuum, and integration settings from one file
+bodies, cfg = load_scenario_json("scenarios/custom_vacuum_rosette.json")
+result = CudaNBodySimulator(bodies, cfg, fallback_to_cpu=True).run()
+
+# Or build (u, q) directly in Python
+vac = AlgebraicVacuum(
+    u=OctonionState.from_split((0.5, 2.0, -0.3, 0.1), (1.0, 0.0, -0.5, 0.25), octonionic_scale=2.0e-6),
+    q=OctonionState((0.0, 1.0, -0.4, 0.2, 0.0, 1.0e-6, 0.0, -1.0e-6)),
+    calibrate_isotropy=True,
+)
+res_custom = CudaNBodySimulator(bodies, SimulationConfig(years=12.0, dt=0.0005, vacuum=vac)).run()
+
+exporter = SimulationVideoExporter(res_custom, fps=30, dpi=150)
+exporter.export_2d_mp4("outputs/vacuum_rosette_2d.mp4", max_frames=360, trail_length=None, center_body="Star", bounds_au=1.55)
+exporter.export_3d_mp4("outputs/vacuum_rosette_3d.mp4", max_frames=300, trail_length=None, center_body="Star", azim_spin_deg=90.0)
+```
+Use code with caution.
+
+Isotropy-breaking diagnostics (12 yr, e = 0.35, dt = 0.00025)
+
+
+| Metric | EPS_OCT = 0.0 | EPS_OCT = 3.0e-6 | EPS_OCT = 1.0e-5 |
+| :--- | ---: | ---: | ---: |
+| Perihelion shift per orbit | +0.0014 deg | +1.9115 deg | -2.7763 deg |
+| Energy drift (abs(E_end - E_0) / abs(E_0)) | 0.000000% | 2.812518% | 18.636421% |
+| Max fractional dL / L0 | 1.995e-05 | 3.539e-01 | 6.353e-01 |
+| Equatorial max(&#124;F&#124;) / min(&#124;F&#124;) at 1 AU | 1.0000 | 1.0000 | 1.0001 |
+| Max out-of-plane z from z0 = 0, vz0 = 0 | 0.0000e+00 AU | 1.5725e-01 AU | 7.9877e-01 AU |
+
+
+
+## AI Disclosure
 
 The underlying HolographicMultiplier engine, octonionic associator gravity formulation (compute_E_gravity and leakage-gradient model), solar-system + rogue-star problem setup, scientific direction, local execution, and numerical benchmarking were created and verified by Maher Ben Abdessalem.
+
 An AI coding assistant (Google LLM) was used during software engineering and packaging to assist with:
 • Refactoring the prototype script into modular classes (domain.py, builder.py, force_law.py, simulator.py, presets.py, visualization.py, video.py, cuda_law.py, and cuda_simulator.py) while keeping HolographicMultiplier unchanged.
 • Deriving the exact $8 \times 8$ linear associator operator, isotropic SVD scaling calibration, Velocity Verlet update, row-tiled NumPy reduction, and shared-memory tiled CUDA RawKernel.
 • Drafting JSON serialization (from_json / to_json), FFmpeg MP4 animation export (SimulationVideoExporter), pytest unit tests, pyproject.toml, CITATION.cff, and this README.md.
+
 All generated code was reviewed, executed locally on CPU and NVIDIA GeForce RTX 2050 hardware, and checked against direct octonionic associator evaluation and CPU/GPU parity assertions before release.
 
 Author & Citation
