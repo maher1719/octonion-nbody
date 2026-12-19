@@ -22,7 +22,7 @@ Composable N-body gravity simulation engine driven by the norm of an octonionic 
 ## Package Structure
 
 ```text
-uoit_gravity/
+octonion_nbody/
 ├── __init__.py
 ├── algebra.py         # HolographicMultiplier + OctonionAlgebra
 ├── builder.py         # SystemBuilder (fluent API + JSON I/O + barycenter shift)
@@ -35,7 +35,7 @@ uoit_gravity/
 ├── video.py           # SimulationVideoExporter (2D/3D MP4 via Matplotlib + FFmpeg)
 └── visualization.py   # SimulationVisualizer (2D/3D Matplotlib + Plotly)
 test/
-└── test_uoit_gravity.py
+└── test_octonion_nbody.py
 ```
 Use code with caution.
 
@@ -66,7 +66,7 @@ Quick Start
 
 ```python
 import numpy as np
-from uoit_gravity import (
+from octonion_nbody import (
     CelestialBody,
     NBodySimulator,
     SimulationConfig,
@@ -100,7 +100,7 @@ Use code with caution.
 2. Load a system from JSON
 
 ```python
-from uoit_gravity import NBodySimulator, SimulationConfig, SystemBuilder
+from octonion_nbody import NBodySimulator, SimulationConfig, SystemBuilder
 
 bodies = SystemBuilder.from_json("systems/binary_flyby.json").build()
 result = NBodySimulator(bodies, SimulationConfig(years=8.0, dt=0.0005)).run()
@@ -110,7 +110,7 @@ Use code with caution.
 3. Run on GPU (with automatic CPU fallback)
 
 ```python
-from uoit_gravity import CudaNBodySimulator, SimulationConfig, build_solar_system, make_rogue_star
+from octonion_nbody import CudaNBodySimulator, SimulationConfig, build_solar_system, make_rogue_star
 
 bodies = build_solar_system(rogue_star=make_rogue_star(mass=7.0))
 result = CudaNBodySimulator(
@@ -124,7 +124,7 @@ Use code with caution.
 4. Export 2D and 3D MP4 videos
 
 ```python
-from uoit_gravity import SimulationVideoExporter
+from octonion_nbody import SimulationVideoExporter
 
 exporter = SimulationVideoExporter(result, fps=30, dpi=150)
 exporter.export_2d_mp4("outputs/inner_sun_centered.mp4", max_frames=300, trail_length=180, center_body="Sun", bounds_au=2.5)
