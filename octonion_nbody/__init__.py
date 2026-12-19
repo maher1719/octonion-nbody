@@ -8,6 +8,7 @@ from .builder import SystemBuilder
 from .video import SimulationVideoExporter
 from .cuda_law import CudaNonAssociativeGravityLaw, cuda_available
 from .cuda_simulator import CudaNBodySimulator
+from .vacuum import AlgebraicVacuum,OctonionState
 
 
 __all__ = [
@@ -23,8 +24,13 @@ __all__ = [
     "build_solar_system",
     "make_rogue_star",
     "SystemBuilder",
+    
     "SimulationVideoExporter",
+
     "CudaNonAssociativeGravityLaw",
     "cuda_available",
     "CudaNBodySimulator",
+
+    "AlgebraicVacuum",
+    "OctonionState",
 ]

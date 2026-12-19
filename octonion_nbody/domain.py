@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import Sequence
 
 import numpy as np
+from .vacuum import AlgebraicVacuum
 
 G_ASTRONOMICAL = 4.0 * (np.pi**2)
 
@@ -116,8 +117,21 @@ class SimulationConfig:
     u_state: tuple[float, ...] = (1.0, 10.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
     q_state: tuple[float, ...] = (0.0, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0)
     calibrate_isotropy: bool = True
+    vacuum: AlgebraicVacuum | None = None
+
 
     def __post_init__(self) -> None:
+        if self.years <= 0.0 or self.dt <= 0.0:
+            raise ValueError("years and dt must be strictly positive.")
+        if self.record_interval < 1:
+            raise ValueError("record_interval must be >= 1.")
+        if len(self.u_state) != 8 or len(self.q_state) != 8:
+            raise ValueError("u_state and q_state must be 8-component octonions.")
+    def __post_init__(self) -> None:
+        if self.vacuum is not None:
+            object.__setattr__(self, "u_state", self.vacuum.u.components)
+            object.__setattr__(self, "q_state", self.vacuum.q.components)
+            object.__setattr__(self, "calibrate_isotropy", self.vacuum.calibrate_isotropy)
         if self.years <= 0.0 or self.dt <= 0.0:
             raise ValueError("years and dt must be strictly positive.")
         if self.record_interval < 1:
