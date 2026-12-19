@@ -211,6 +211,16 @@ Isotropy-breaking diagnostics (12 yr, e = 0.35, dt = 0.00025)
 | Equatorial max(&#124;F&#124;) / min(&#124;F&#124;) at 1 AU | 1.0000 | 1.0000 | 1.0001 |
 | Max out-of-plane z from z0 = 0, vz0 = 0 | 0.0000e+00 AU | 1.5725e-01 AU | 7.9877e-01 AU |
 
+### Advanced diagnostics (v0.2.2)
+
+| Experiment | Measured quantity | Value |
+| :--- | :--- | ---: |
+| Exp 5: Mercury bound sweep | `EPS_OCT` matching `43 arcsec/century` (`0.01194 deg/cy`) | `1.750e-14` |
+| Exp 6: 3-body non-additivity gap | Relative triangle gap at `eps = 0` / `eps = 1e-2` | `0.3148` / `0.2571` |
+| Exp 7: `SO(3)` rotation of `(e1, e2, e3)` | Max singular-value delta / max `&#124;dr(t)&#124;` | `6.925e-12` / `1.600e-01 AU` |
+| Exp 8: Velocity Verlet order | Log-log global error slope (`dt` in `1e-3..1.25e-4 yr`) | `2.029` |
+
+
 ## Physical Scope & Limitations
 
 - **Mathematical testbed, not a replacement for General Relativity:** `octonion-nbody` models instantaneous pairwise interactions from an associator norm and does not include finite propagation speed ($c$), light bending, Shapiro delay, or gravitational radiation.
