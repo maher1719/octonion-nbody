@@ -3,7 +3,7 @@
     <img src="https://raw.githubusercontent.com/maher1719/octonion-nbody/main/outputs/cropped.gif" alt="Cropped octonion N-body demo" width="48%">
   </a>
   <a href="https://github.com/maher1719/octonion-nbody/blob/main/outputs/full_system.gif">
-    <img src="https://raw.githubusercontent.com/maher1719/octonion-nbody/blob/main/outputs/full_system.gif" alt="Full system octonion N-body demo" width="48%">
+    <img src="https://raw.githubusercontent.com/maher1719/octonion-nbody/main/outputs/full_system.gif" alt="Full system octonion N-body demo" width="48%">
   </a>
 </p>
 
