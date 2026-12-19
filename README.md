@@ -42,6 +42,11 @@ Use code with caution.
 Installation
 
 Requires Python 3.10 or newer. MP4 video export requires ffmpeg on PATH (for example, sudo apt install ffmpeg).
+
+```bash
+pip install octonion-nbody
+```
+Or locally if you cloned the repo
 ```bash
 # Editable install with test suite
 pip install -e ".[dev]"
