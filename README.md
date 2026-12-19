@@ -127,29 +127,25 @@ Measured locally in IEEE 754 float64 comparing NBodySimulator (CPU) against devi
 Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
 
 
-Scenario	Max Pos Diff	Max Energy Diff	CPU (ms/step)	GPU (ms/step)	Speedup
-Solar + Rogue (N = 11)
-	7.025e-14	2.274e-13	0.177	0.125	1.42x
-Binary + Flyby (N = 4)
-	0.000e+00	2.842e-14	0.118	0.115	1.02x
-Softened Cluster (N = 193, pair at r < 1e-5 AU)
-	2.910e-11	1.526e-05	17.962	1.263	14.22x
-Non-zero Offset (N = 64)
-	1.355e-20	4.547e-13	2.319	0.330	7.03x
-Medium Cluster (N = 500)
-	6.776e-21	4.547e-13	147.644	3.564	41.43x
+### Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
+
+| Scenario | Max Pos Diff | Max Energy Diff | CPU (ms/step) | GPU (ms/step) | Speedup |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Solar + Rogue (N = 11) | `7.025e-14` | `2.274e-13` | `0.177` | `0.125` | `1.42x` |
+| Binary + Flyby (N = 4) | `0.000e+00` | `2.842e-14` | `0.118` | `0.115` | `1.02x` |
+| Softened Cluster (N = 193, r < 1e-5 AU) | `2.910e-11` | `1.526e-05` | `17.962` | `1.263` | `14.22x` |
+| Non-zero Offset (N = 64) | `1.355e-20` | `4.547e-13` | `2.319` | `0.330` | `7.03x` |
+| Medium Cluster (N = 500) | `6.776e-21` | `4.547e-13` | `147.644` | `3.564` | `41.43x` |
+
+### Larger-N cluster scaling (step throughput, inv_r_sq + rsqrt shared-memory kernel)
+
+| Bodies (N) | CPU (ms/step) | GPU (ms/step) | Speedup |
+| ---: | ---: | ---: | ---: |
+| `200` | `19.343` | `1.089` | `17.76x` |
+| `1000` | `399.712` | `4.201` | `95.14x` |
+| `5000` | `9186.829` | `56.779` | `161.80x` |
 
 
-Larger-N cluster scaling (step() throughput, shared-memory kernel prior to rsqrt rewrite)
-
-
-Bodies (N)	CPU (ms/step)	GPU (ms/step)	Speedup
-200
-	18.176	1.168	15.57x
-1000
-	371.051	4.791	77.44x
-5000
-	8448.006	67.877	124.46x
 
 In the softened close-pair stress test (r < 1e-5 AU), pair potential energy scales near 1e10, so the 1.526e-05 absolute difference corresponds to ~1.5e-15 relative floating-point reduction difference between row-tiled CPU accumulation and block-tiled GPU accumulation.
 
