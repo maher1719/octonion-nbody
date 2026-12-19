@@ -200,16 +200,26 @@ exporter.export_3d_mp4("outputs/vacuum_rosette_3d.mp4", max_frames=300, trail_le
 ```
 
 
-Isotropy-breaking diagnostics (12 yr, e = 0.35, dt = 0.00025)
+### Parity, Momentum & Conservative Scaling Diagnostics
 
+Verified with `octonion-nbody` across zero, small, and large algebraic vacuum offsets:
 
-| Metric | EPS_OCT = 0.0 | EPS_OCT = 3.0e-6 | EPS_OCT = 1.0e-5 |
-| :--- | ---: | ---: | ---: |
-| Perihelion shift per orbit | +0.0014 deg | +1.9115 deg | -2.7763 deg |
-| Energy drift (abs(E_end - E_0) / abs(E_0)) | 0.000000% | 2.812518% | 18.636421% |
-| Max fractional dL / L0 | 1.995e-05 | 3.539e-01 | 6.353e-01 |
-| Equatorial max(&#124;F&#124;) / min(&#124;F&#124;) at 1 AU | 1.0000 | 1.0000 | 1.0001 |
-| Max out-of-plane z from z0 = 0, vz0 = 0 | 0.0000e+00 AU | 1.5725e-01 AU | 7.9877e-01 AU |
+| Profile | `|offset|` | Singular values (anisotropy) | `U(rel)` vs `U(-rel)` rel diff | `|sum F| / max|F|` |
+| :--- | :--- | :--- | :--- | :--- |
+| `default (offset=0)` | `0.000e+00` | `[0.89, 0.89, 0.89]` | `0.000e+00` | `8.378e-17` |
+| `small_offset` | `7.761e-06` | `[0.89, 0.89, 0.89]` | `0.000e+00` | `8.941e-17` |
+| `big_offset` | `1.454e+00` | `[1.7998, 1.0615, 1.0615]` | `0.000e+00` | `1.106e-16` |
+
+Two-body conservative check (`center = 1000`, `orbiter = 1`, `big_offset`, `2 yr`):
+
+| `dt` | Current `|dP|` | Current `dE p2p/|E|` | Symmetrized `|dP|` | Symmetrized `dE p2p/|E|` | Energy band shrink |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `2e-04` | `3.813e-12` | `3.114e-02` | `1.199e-12` | `3.114e-02` | — |
+| `1e-04` | `1.080e-12` | `7.891e-03` | `3.063e-12` | `7.891e-03` | `3.946x` |
+| `5e-05` | `2.889e-12` | `2.000e-03` | `4.466e-12` | `2.000e-03` | `3.946x` |
+
+Even at `|offset| = 1.454` (axisymmetric prolate anisotropy `[1.7998, 1.0615, 1.0615]`), parity `U(rel) == U(-rel)` holds to `0.000e+00`, Newton's third law holds to `~1e-16`, total momentum drift stays at `~1e-12`, and halving `dt` cuts peak-to-peak energy oscillation by `3.946x` (matching second-order symplectic Velocity Verlet scaling).
+
 
 ### Advanced diagnostics (v0.2.2)
 
