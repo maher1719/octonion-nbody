@@ -20,10 +20,12 @@ class CelestialBody:
     is_intruder: bool = False
 
     def __post_init__(self) -> None:
-        if self.mass <= 0.0:
-            raise ValueError(f"Body '{self.name}' must have positive mass, got {self.mass}.")
         if len(self.position) != 3 or len(self.velocity) != 3:
             raise ValueError(f"Body '{self.name}' requires 3D position and velocity.")
+        if not np.all(np.isfinite([self.mass, *self.position, *self.velocity])):
+            raise ValueError(f"Body '{self.name}' has a non-finite mass, position or velocity.")
+        if self.mass <= 0.0:
+            raise ValueError(f"Body '{self.name}' must have positive mass, got {self.mass}.")
     @classmethod
     def from_circular_orbit(
         cls,
@@ -121,13 +123,6 @@ class SimulationConfig:
 
 
     def __post_init__(self) -> None:
-        if self.years <= 0.0 or self.dt <= 0.0:
-            raise ValueError("years and dt must be strictly positive.")
-        if self.record_interval < 1:
-            raise ValueError("record_interval must be >= 1.")
-        if len(self.u_state) != 8 or len(self.q_state) != 8:
-            raise ValueError("u_state and q_state must be 8-component octonions.")
-    def __post_init__(self) -> None:
         if self.vacuum is not None:
             object.__setattr__(self, "u_state", self.vacuum.u.components)
             object.__setattr__(self, "q_state", self.vacuum.q.components)
@@ -136,6 +131,8 @@ class SimulationConfig:
             raise ValueError("years and dt must be strictly positive.")
         if self.record_interval < 1:
             raise ValueError("record_interval must be >= 1.")
+        if not np.isfinite(self.softening_length) or self.softening_length <= 0.0:
+            raise ValueError("softening_length must be a finite, strictly positive number.")
         if len(self.u_state) != 8 or len(self.q_state) != 8:
             raise ValueError("u_state and q_state must be 8-component octonions.")
 

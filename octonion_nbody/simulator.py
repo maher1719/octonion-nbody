@@ -36,18 +36,6 @@ class NBodySimulator:
         self.velocities = np.array([b.velocity for b in self.bodies], dtype=float)
         self._accelerations = self._compute_accelerations()
 
-    """def _compute_accelerations(self) -> np.ndarray:
-        count = len(self.bodies)
-        forces = np.zeros((count, 3), dtype=float)
-        for i in range(count):
-            for j in range(i + 1, count):
-                rel = self.positions[i] - self.positions[j]
-                _, grad = self.force_law.pair_leakage_and_gradient(
-                    rel, self.masses[i], self.masses[j]
-                )
-                forces[i] += grad
-                forces[j] -= grad
-        return forces / self.masses[:, None]"""
     def _compute_accelerations(self) -> np.ndarray:
         accelerations, _ = self.force_law.all_pairs_accelerations_and_potential(
             self.positions, self.masses
@@ -69,21 +57,6 @@ class NBodySimulator:
         self.positions += self.velocities * dt
         self._accelerations = self._compute_accelerations()
         self.velocities += 0.5 * self._accelerations * dt
-
-    """def total_energy(self) -> float:
-        kinetic = 0.5 * float(
-            np.sum(self.masses * np.sum(self.velocities**2, axis=1))
-        )
-        potential = 0.0
-        count = len(self.bodies)
-        for i in range(count):
-            for j in range(i + 1, count):
-                rel = self.positions[i] - self.positions[j]
-                leakage, _ = self.force_law.pair_leakage_and_gradient(
-                    rel, self.masses[i], self.masses[j]
-                )
-                potential -= leakage
-        return kinetic + potential"""
 
     def run(self) -> SimulationResult:
         dt = self.config.dt

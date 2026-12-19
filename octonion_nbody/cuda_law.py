@@ -168,6 +168,11 @@ class CudaNonAssociativeGravityLaw(NonAssociativeGravityLaw):
         block_size: int = 128,
         fallback_to_cpu: bool = True,
     ) -> None:
+        if not 32 <= int(block_size) <= 1024:
+            raise ValueError(
+                "block_size must be between 32 and 1024 (the kernel stages 24 matrix entries "
+                "through shared memory using the first threads of each block)."
+            )
         super().__init__(
             gravitational_constant=gravitational_constant,
             softening_length=softening_length,

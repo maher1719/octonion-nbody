@@ -25,6 +25,11 @@ class CudaNBodySimulator:
 
         self.bodies = tuple(bodies)
         self.config = config or SimulationConfig()
+        if not 32 <= int(block_size) <= 1024:
+            raise ValueError(
+                "block_size must be between 32 and 1024 (the kernel stages 24 matrix entries "
+                "through shared memory using the first threads of each block)."
+            )
         self.block_size = int(block_size)
         self.use_cuda = cuda_available()
 

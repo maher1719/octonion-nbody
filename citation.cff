@@ -6,7 +6,7 @@ version: "0.2.5"
 date-released: "2026-12-19"
 license: Apache-2.0
 repository-code: "https://github.com/maher1719/octonion-nbody"
-url: "https://github.com</maher1719/octonion-nbody"
+url: "https://github.com/maher1719/octonion-nbody"
 abstract: >-
   CPU (NumPy) and GPU (CUDA/CuPy) N-body simulator modeling pairwise interactions
   derived from an octonionic associator norm with Velocity Verlet integration,

@@ -17,9 +17,8 @@ Layout
   6. Visualisation and video (smoke + exact index logic)
   7. CUDA               - skipped automatically when no GPU/CuPy; fallback path tested when absent
   8. Project metadata and shipped JSON examples
-  9. KNOWN GAPS         - ``xfail(strict=True)``: real defects/validation gaps found while writing this
-                          suite. Each one turns the suite red (XPASS) once fixed, so you remove the
-                          marker and keep the test as a regression guard.
+  9. VALIDATION & HYGIENE - input validation, degenerate vacua, CUDA block_size, dead-code and
+                          metadata guards (these were xfail "known gaps" before they were fixed).
 """
 from __future__ import annotations
 
@@ -72,11 +71,6 @@ EPS = 3e-6
 U_SMALL, Q_SMALL = (1, 10, 0, 0, EPS, 0, 0, 0), (0, 1, 0.5, 0, 0, EPS, 0, -EPS)  # weak octonionic
 VACUA = {"default": (DEF.u_state, DEF.q_state), "big": (U_BIG, Q_BIG), "small": (U_SMALL, Q_SMALL)}
 OCT_VACUA = {k: v for k, v in VACUA.items() if k != "default"}
-
-def known_gap(reason: str):
-    """Verified defect / missing validation. strict=True: when fixed, XPASS fails -> remove the marker."""
-    return pytest.mark.xfail(strict=True, reason=reason)
-
 
 needs_cuda = pytest.mark.skipif(not cuda_available(), reason="no CUDA GPU / CuPy available")
 no_cuda_only = pytest.mark.skipif(cuda_available(), reason="only meaningful when CUDA is absent")
@@ -1279,47 +1273,67 @@ class TestProject:
 
 
 # =============================================================================
-# 9. KNOWN GAPS  (xfail strict: each is a verified defect or missing validation)
+# 9. VALIDATION & HYGIENE
 # =============================================================================
-class TestKnownGaps:
-    @known_gap("force_law.py still ships the pre-fix asymmetric formula as all_pairs_accelerations_and_potential_old")
+class TestValidationAndHygiene:
     def test_stale_old_pairs_method_removed(self):
         assert not hasattr(NonAssociativeGravityLaw, "all_pairs_accelerations_and_potential_old")
 
-    @known_gap("zero u/q fails deep inside numpy ('SVD did not converge' after NaNs) instead of a clear message")
-    def test_zero_vacuum_vector_gives_clear_valueerror(self):
-        with pytest.raises(ValueError, match=r"(?i)zero|nonzero|norm"):
-            NonAssociativeGravityLaw(G, SOFT, (0,) * 8, DEF.q_state, True)
+    @pytest.mark.parametrize("bad", [(0,) * 8, (1, 2, 3), (1, float("nan")) + (0,) * 6, (1, float("inf")) + (0,) * 6])
+    @pytest.mark.parametrize("which", ["u", "q"])
+    def test_bad_vacuum_vectors_give_clear_valueerror(self, bad, which):
+        u, q = (bad, DEF.q_state) if which == "u" else (DEF.u_state, bad)
+        with pytest.raises(ValueError, match=rf"{which}_state"):
+            NonAssociativeGravityLaw(G, SOFT, u, q, True)
 
-    @known_gap("commuting quaternionic u,q => zero spatial map: ZeroDivisionError (calibrate) or silent zero gravity")
     @pytest.mark.parametrize("calibrate", [True, False])
     def test_degenerate_commuting_vacuum_is_rejected(self, calibrate):
-        with pytest.raises(ValueError):
+        """u, q with commuting quaternionic parts make [E,u,q] vanish: that would silently mean no gravity."""
+        with pytest.raises(ValueError, match="(?i)degenerate"):
             NonAssociativeGravityLaw(G, SOFT, (1, 1, 0, 0, 0, 0, 0, 0), (0, 1, 0, 0, 0, 0, 0, 0), calibrate)
 
-    @known_gap("softening_length <= 0 is accepted; 0 produces NaN accelerations")
-    @pytest.mark.parametrize("soft", [0.0, -1e-5])
-    def test_non_positive_softening_rejected(self, soft):
-        with pytest.raises(ValueError):
+    @pytest.mark.parametrize("soft", [0.0, -1e-5, float("nan"), float("inf")])
+    def test_bad_softening_rejected_everywhere(self, soft):
+        with pytest.raises(ValueError, match="softening_length"):
             SimulationConfig(softening_length=soft)
+        with pytest.raises(ValueError, match="softening_length"):
+            NonAssociativeGravityLaw(G, soft, DEF.u_state, DEF.q_state, True)
 
-    @known_gap("CelestialBody accepts NaN/inf masses, positions and velocities")
+    def test_tiny_positive_softening_is_still_accepted_and_finite(self):
+        cfg = SimulationConfig(softening_length=1e-12)
+        a, U = NonAssociativeGravityLaw(G, cfg.softening_length, cfg.u_state, cfg.q_state, True) \
+            .all_pairs_accelerations_and_potential(np.array([[0, 0, 0], [1.0, 0, 0]]), np.array([1.0, 1.0]))
+        assert np.all(np.isfinite(a)) and np.isfinite(U)
+
     @pytest.mark.parametrize("args", [(float("nan"), (0, 0, 0), (0, 0, 0)), (1.0, (0, 0, float("nan")), (0, 0, 0)),
                                       (1.0, (0, 0, 0), (float("inf"), 0, 0)), (float("inf"), (0, 0, 0), (0, 0, 0))])
     def test_celestial_body_rejects_non_finite_values(self, args):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="non-finite"):
             CelestialBody("x", *args)
 
-    @known_gap("kernel loads 24 matrix entries with threads tid<24; block_size<24 leaves sh_M uninitialised")
-    def test_cuda_block_size_below_shared_memory_load_width_rejected(self):
-        with pytest.raises(ValueError):
-            CudaNonAssociativeGravityLaw(G, SOFT, DEF.u_state, DEF.q_state, True, block_size=16)
+    @pytest.mark.parametrize("block", [0, 16, 24, 31, 2048])
+    def test_cuda_block_size_out_of_range_rejected(self, block):
+        """Kernel loads 24 matrix entries with threads tid<24; tiny blocks would read uninitialised memory."""
+        with pytest.raises(ValueError, match="block_size"):
+            CudaNonAssociativeGravityLaw(G, SOFT, DEF.u_state, DEF.q_state, True, block_size=block)
+        with pytest.raises(ValueError, match="block_size"):
+            CudaNBodySimulator(solar_like(), SimulationConfig(), block_size=block)
 
-    @known_gap("SimulationConfig defines __post_init__ twice; the first (shadowed) copy is dead code")
+    @pytest.mark.parametrize("block", [32, 64, 128, 1024])
+    def test_cuda_block_size_valid_values_accepted_on_cpu_fallback(self, block):
+        if cuda_available():
+            pytest.skip("covered by the CUDA parity tests")
+        CudaNonAssociativeGravityLaw(G, SOFT, DEF.u_state, DEF.q_state, True, block_size=block)
+        CudaNBodySimulator(solar_like(), SimulationConfig(), block_size=block)
+
     def test_simulation_config_has_single_post_init(self):
         assert inspect.getsource(SimulationConfig).count("def __post_init__") == 1
 
-    @known_gap("citation.cff url is 'https://github.com</maher1719/...' (stray '<', missing '/')")
+    def test_no_dead_triple_quoted_code_blocks_in_simulator(self):
+        import octonion_nbody.simulator as sim_mod
+        src = inspect.getsource(sim_mod)
+        assert not re.search(r'"""def ', src)
+
     def test_citation_url_is_well_formed(self):
         cff = REPO_ROOT / "citation.cff"
         if not cff.exists():
