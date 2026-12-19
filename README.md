@@ -37,7 +37,7 @@ octonion_nbody/
 test/
 └── test_octonion_nbody.py
 ```
-Use code with caution.
+
 
 Installation
 
@@ -57,7 +57,7 @@ pip install -e ".[dev,cuda]"
 # Run tests
 pytest
 ```
-Use code with caution.
+
 
 Quick Start
 
@@ -95,7 +95,7 @@ bodies = (
 result = NBodySimulator(bodies, SimulationConfig(years=8.0, dt=0.0005)).run()
 SimulationVisualizer.plot_dashboard_2d(result, center_body="Primary", save_path="dashboard_2d.png")
 ```
-Use code with caution.
+
 
 2. Load a system from JSON
 
@@ -105,7 +105,7 @@ from octonion_nbody import NBodySimulator, SimulationConfig, SystemBuilder
 bodies = SystemBuilder.from_json("systems/binary_flyby.json").build()
 result = NBodySimulator(bodies, SimulationConfig(years=8.0, dt=0.0005)).run()
 ```
-Use code with caution.
+
 
 3. Run on GPU (with automatic CPU fallback)
 
@@ -119,7 +119,7 @@ result = CudaNBodySimulator(
     fallback_to_cpu=True,
 ).run()
 ```
-Use code with caution.
+
 
 4. Export 2D and 3D MP4 videos
 
@@ -130,7 +130,7 @@ exporter = SimulationVideoExporter(result, fps=30, dpi=150)
 exporter.export_2d_mp4("outputs/inner_sun_centered.mp4", max_frames=300, trail_length=180, center_body="Sun", bounds_au=2.5)
 exporter.export_3d_mp4("outputs/full_system_3d.mp4", max_frames=240, trail_length=200, azim_spin_deg=60.0)
 ```
-Use code with caution.
+
 Units default to astronomical units (AU), solar years (yr), and solar masses (M_sun), with $G = 4\pi^2\ \mathrm{AU}^3,\mathrm{yr}^{-2},M_\odot^{-1}$.
 
 Benchmarks & CPU/GPU Parity
@@ -198,7 +198,7 @@ exporter = SimulationVideoExporter(res_custom, fps=30, dpi=150)
 exporter.export_2d_mp4("outputs/vacuum_rosette_2d.mp4", max_frames=360, trail_length=None, center_body="Star", bounds_au=1.55)
 exporter.export_3d_mp4("outputs/vacuum_rosette_3d.mp4", max_frames=300, trail_length=None, center_body="Star", azim_spin_deg=90.0)
 ```
-Use code with caution.
+
 
 Isotropy-breaking diagnostics (12 yr, e = 0.35, dt = 0.00025)
 
