@@ -9,6 +9,7 @@ from .video import SimulationVideoExporter
 from .cuda_law import CudaNonAssociativeGravityLaw, cuda_available
 from .cuda_simulator import CudaNBodySimulator
 from .vacuum import AlgebraicVacuum,OctonionState
+from .scenario import load_scenario_dict, load_scenario_json, save_scenario_json
 
 
 __all__ = [
@@ -24,7 +25,7 @@ __all__ = [
     "build_solar_system",
     "make_rogue_star",
     "SystemBuilder",
-    
+
     "SimulationVideoExporter",
 
     "CudaNonAssociativeGravityLaw",
@@ -33,4 +34,8 @@ __all__ = [
 
     "AlgebraicVacuum",
     "OctonionState",
+
+    "load_scenario_dict", 
+    "load_scenario_json", 
+    "save_scenario_json",
 ]
