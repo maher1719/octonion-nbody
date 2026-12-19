@@ -1,5 +1,10 @@
+<p align="center">
+  <a href="https://github.com/maher1719/octonionnbody/blob/main/outputs/cropped.gif">
+    <img src="https://githubusercontent.com" alt="Octonion N-body demo" width="720">
+  </a>
+</p>
 
-# uoit-gravity
+# octonion_nbody
 
 Composable N-body gravity simulation engine driven by the norm of an octonionic associator \([E, u, q]\), backed by `HolographicMultiplier` and integrated with second-order symplectic Velocity Verlet on CPU (row-tiled NumPy) or GPU (shared-memory tiled CUDA via CuPy).
 
