@@ -2,6 +2,7 @@
   <a href="https://github.com/maher1719/octonionnbody/blob/main/outputs/cropped.gif">
     <img src="https://github.com/maher1719/octonion-nbody/blob/main/outputs/cropped.gif" alt="Octonion N-body demo" width="720">
   </a>
+  <img src="https://github.com/maher1719/octonion-nbody/blob/main/outputs/full_system.gif" alt="Octonion N-body demo" width="720">
 </p>
 
 # octonion_nbody
