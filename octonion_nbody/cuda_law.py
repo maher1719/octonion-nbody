@@ -78,47 +78,58 @@ void non_assoc_gravity_kernel(
                 double inv_r_sq = 1.0 / r_sq;
                 double scale = (g_mi * sh_m[t]) * inv_r_sq;
 
-                double v[8];
-                double norm_sq = 0.0;
+                // Symmetrized pair potential U_s = (|off + s| + |off - s|) / 2.
+                // grad U_s is odd in rel, so the force on j is exactly minus the force on i.
+                double vp[8];
+                double vm[8];
+                double norm_sq_p = 0.0;
+                double norm_sq_m = 0.0;
                 #pragma unroll
                 for (int a = 0; a < 8; ++a) {
-                    double val = sh_off[a] + scale * (
+                    const double sa = scale * (
                         sh_M[3 * a + 0] * rx +
                         sh_M[3 * a + 1] * ry +
                         sh_M[3 * a + 2] * rz
                     );
-                    v[a] = val;
-                    norm_sq += val * val;
+                    vp[a] = sh_off[a] + sa;
+                    vm[a] = sh_off[a] - sa;
+                    norm_sq_p += vp[a] * vp[a];
+                    norm_sq_m += vm[a] * vm[a];
                 }
 
-                if (norm_sq < 1e-60) continue;
-                double inv_leakage = rsqrt(norm_sq);
+                const bool ok_p = (norm_sq_p >= 1e-60);
+                const bool ok_m = (norm_sq_m >= 1e-60);
+                const double inv_lp = ok_p ? rsqrt(norm_sq_p) : 0.0;
+                const double inv_lm = ok_m ? rsqrt(norm_sq_m) : 0.0;
                 if (j > i) {
-                    local_pot -= norm_sq * inv_leakage;
+                    local_pot -= 0.5 * (norm_sq_p * inv_lp + norm_sq_m * inv_lm);
                 }
 
-                double mx = 0.0;
-                double my = 0.0;
-                double mz = 0.0;
+                double mxp = 0.0, myp = 0.0, mzp = 0.0;
+                double mxm = 0.0, mym = 0.0, mzm = 0.0;
                 #pragma unroll
                 for (int a = 0; a < 8; ++a) {
-                    double va = v[a];
-                    mx += sh_M[3 * a + 0] * va;
-                    my += sh_M[3 * a + 1] * va;
-                    mz += sh_M[3 * a + 2] * va;
+                    const double vpa = vp[a];
+                    const double vma = vm[a];
+                    mxp += sh_M[3 * a + 0] * vpa;
+                    myp += sh_M[3 * a + 1] * vpa;
+                    mzp += sh_M[3 * a + 2] * vpa;
+                    mxm += sh_M[3 * a + 0] * vma;
+                    mym += sh_M[3 * a + 1] * vma;
+                    mzm += sh_M[3 * a + 2] * vma;
                 }
 
-                double coeff = scale * inv_leakage;
-                if (softened) {
-                    fx += coeff * mx;
-                    fy += coeff * my;
-                    fz += coeff * mz;
-                } else {
-                    double radial = (2.0 * inv_r_sq) * (rx * mx + ry * my + rz * mz);
-                    fx += coeff * (mx - radial * rx);
-                    fy += coeff * (my - radial * ry);
-                    fz += coeff * (mz - radial * rz);
+                double radial_p = 0.0;
+                double radial_m = 0.0;
+                if (!softened) {
+                    radial_p = (2.0 * inv_r_sq) * (rx * mxp + ry * myp + rz * mzp);
+                    radial_m = (2.0 * inv_r_sq) * (rx * mxm + ry * mym + rz * mzm);
                 }
+                const double cp = 0.5 * scale * inv_lp;
+                const double cm = 0.5 * scale * inv_lm;
+                fx += cp * (mxp - radial_p * rx) - cm * (mxm - radial_m * rx);
+                fy += cp * (myp - radial_p * ry) - cm * (mym - radial_m * ry);
+                fz += cp * (mzp - radial_p * rz) - cm * (mzm - radial_m * rz);
             }
         }
         __syncthreads();

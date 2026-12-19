@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from octonion_nbody import (
     CelestialBody,
     CudaNBodySimulator,
@@ -11,8 +12,7 @@ from octonion_nbody import (
 
 def test_device_resident_cuda_simulator_matches_cpu():
     if not cuda_available():
-        print("CUDA GPU / CuPy not available — skipping GPU check.")
-        return
+        pytest.skip("CUDA GPU / CuPy not available")
 
     bodies = (
         SystemBuilder(gravitational_constant=G_ASTRONOMICAL)
@@ -53,5 +53,3 @@ def test_device_resident_cuda_simulator_matches_cpu():
             atol=1e-11,
         )
     print(f"Parity passed! Max energy diff = {np.max(np.abs(gpu_res.energies - cpu_res.energies)):.3e}")
-
-test_device_resident_cuda_simulator_matches_cpu()

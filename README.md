@@ -239,6 +239,9 @@ The extrapolated **`+524.98 arcsec/century`** matches the classical Newtonian pl
 - **Pairwise non-additive potential:** Each pair $(i, j)$ satisfies Newton's third law and conserves total Hamiltonian energy, yet summing separate Euclidean norms does not derive from a single linear field equation such as Poisson's equation or Einstein's field equations.
 - **Strong observational bounds on `EPS_OCT`:** Nonzero octonionic vacuum components (`e4..e7`) break $SO(3)$ isotropy and produce Stark-like precession and angular-momentum drift (for example, `+1.9115 deg/orbit` at `EPS_OCT = 3.0e-6`), far above Solar System limits such as Mercury's `43 arcseconds` (`0.0119 deg`) per century.
 
+## The paramters u and q
+Previously
+
 
 ## AI Disclosure
 
