@@ -10,7 +10,8 @@ requires-python = ">=3.10"
 authors = [
     { name = "Maher Ben Abdessalem" },
 ]
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
+readme = "README.md"
 dependencies = [
     "numpy>=1.26",
     "matplotlib>=3.8",
