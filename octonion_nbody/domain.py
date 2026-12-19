@@ -1,0 +1,151 @@
+from dataclasses import dataclass
+from typing import Sequence
+
+import numpy as np
+
+G_ASTRONOMICAL = 4.0 * (np.pi**2)
+
+
+@dataclass(frozen=True)
+class CelestialBody:
+    """Immutable specification of a single gravitating body (AU, AU/yr, solar masses)."""
+
+    name: str
+    mass: float
+    position: tuple[float, float, float]
+    velocity: tuple[float, float, float]
+    color: str = "#1E90FF"
+    marker_size: float = 6.0
+    is_intruder: bool = False
+
+    def __post_init__(self) -> None:
+        if self.mass <= 0.0:
+            raise ValueError(f"Body '{self.name}' must have positive mass, got {self.mass}.")
+        if len(self.position) != 3 or len(self.velocity) != 3:
+            raise ValueError(f"Body '{self.name}' requires 3D position and velocity.")
+    @classmethod
+    def from_circular_orbit(
+        cls,
+        name: str,
+        mass: float,
+        parent: "CelestialBody",
+        radius: float,
+        phase_rad: float = 0.0,
+        inclination_rad: float = 0.0,
+        gravitational_constant: float = G_ASTRONOMICAL,
+        retrograde: bool = False,
+        color: str = "#1E90FF",
+        marker_size: float = 6.0,
+        is_intruder: bool = False,
+    ) -> "CelestialBody":
+        """Create any satellite/planet orbiting any parent body in 3D."""
+        if radius <= 0.0:
+            raise ValueError("Orbital radius must be strictly positive.")
+
+        speed = float(np.sqrt(gravitational_constant * (parent.mass + mass) / radius))
+        if retrograde:
+            speed = -speed
+
+        cos_p, sin_p = float(np.cos(phase_rad)), float(np.sin(phase_rad))
+        cos_i, sin_i = float(np.cos(inclination_rad)), float(np.sin(inclination_rad))
+
+        rel_pos = (
+            radius * cos_p,
+            radius * sin_p * cos_i,
+            radius * sin_p * sin_i,
+        )
+        rel_vel = (
+            -speed * sin_p,
+            speed * cos_p * cos_i,
+            speed * cos_p * sin_i,
+        )
+        position = tuple(parent.position[k] + rel_pos[k] for k in range(3))
+        velocity = tuple(parent.velocity[k] + rel_vel[k] for k in range(3))
+        return cls(
+            name=name,
+            mass=mass,
+            position=position,
+            velocity=velocity,
+            color=color,
+            marker_size=marker_size,
+            is_intruder=is_intruder,
+        )
+
+    @classmethod
+    def from_flyby(
+        cls,
+        name: str,
+        mass: float,
+        start_position: tuple[float, float, float],
+        target_point: tuple[float, float, float],
+        speed: float,
+        color: str = "#FF0055",
+        marker_size: float = 12.0,
+    ) -> "CelestialBody":
+        """Create any free-flying intruder aimed toward target_point at given speed."""
+        if speed <= 0.0:
+            raise ValueError("Flyby speed must be strictly positive.")
+        direction = np.asarray(target_point, dtype=float) - np.asarray(
+            start_position, dtype=float
+        )
+        norm = float(np.linalg.norm(direction))
+        if norm < 1e-12:
+            raise ValueError("start_position and target_point must be distinct.")
+        vel = tuple((direction / norm * speed).tolist())
+        return cls(
+            name=name,
+            mass=mass,
+            position=start_position,
+            velocity=vel,
+            color=color,
+            marker_size=marker_size,
+            is_intruder=True,
+        )
+
+
+
+@dataclass(frozen=True)
+class SimulationConfig:
+    """Numerical and physical parameters for an N-body integration run."""
+
+    years: float = 12.0
+    dt: float = 0.0005
+    record_interval: int = 10
+    gravitational_constant: float = G_ASTRONOMICAL
+    softening_length: float = 1e-5
+    u_state: tuple[float, ...] = (1.0, 10.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    q_state: tuple[float, ...] = (0.0, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0)
+    calibrate_isotropy: bool = True
+
+    def __post_init__(self) -> None:
+        if self.years <= 0.0 or self.dt <= 0.0:
+            raise ValueError("years and dt must be strictly positive.")
+        if self.record_interval < 1:
+            raise ValueError("record_interval must be >= 1.")
+        if len(self.u_state) != 8 or len(self.q_state) != 8:
+            raise ValueError("u_state and q_state must be 8-component octonions.")
+
+
+@dataclass(frozen=True)
+class SimulationResult:
+    """Immutable output bundle returned by NBodySimulator.run()."""
+
+    bodies: tuple[CelestialBody, ...]
+    times: np.ndarray
+    trajectories: dict[str, np.ndarray]
+    energies: np.ndarray
+    norm_scale: float
+
+    @property
+    def energy_drift_pct(self) -> float:
+        baseline = abs(float(self.energies[0]))
+        if baseline < 1e-30:
+            return 0.0
+        return abs(float(self.energies[-1] - self.energies[0])) / baseline * 100.0
+
+    def relative_trajectory(self, target_name: str, reference_name: str) -> np.ndarray:
+        return self.trajectories[target_name] - self.trajectories[reference_name]
+
+    def body_names(self) -> Sequence[str]:
+        return [body.name for body in self.bodies]
+

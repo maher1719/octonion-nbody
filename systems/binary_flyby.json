@@ -1,0 +1,45 @@
+{
+  "shift_to_barycenter": true,
+  "bodies": [
+    {
+      "kind": "body",
+      "name": "Alpha Core",
+      "mass": 1.4,
+      "position": [-0.6, 0.0, 0.0],
+      "velocity": [0.0, -3.2, 0.15],
+      "color": "#F59E0B",
+      "marker_size": 14.0
+    },
+    {
+      "kind": "body",
+      "name": "Beta Companion",
+      "mass": 0.9,
+      "position": [0.933, 0.0, 0.0],
+      "velocity": [0.0, 4.98, -0.23],
+      "color": "#38BDF8",
+      "marker_size": 11.0
+    },
+    {
+      "kind": "orbiter",
+      "name": "Outer Ocean World",
+      "mass": 4e-5,
+      "around": "Alpha Core",
+      "radius": 4.8,
+      "phase_rad": 3.14159265,
+      "inclination_rad": 0.1658,
+      "retrograde": false,
+      "color": "#10B981",
+      "marker_size": 8.0
+    },
+    {
+      "kind": "flyby",
+      "name": "Nomad Remnant",
+      "mass": 2.6,
+      "start_position": [-22.0, 16.0, -4.0],
+      "target_point": [0.5, -1.0, 0.0],
+      "speed": 11.5,
+      "color": "#EC4899",
+      "marker_size": 12.0
+    }
+  ]
+}

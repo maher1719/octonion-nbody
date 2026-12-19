@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uoit-gravity"
+version = "0.1.0"
+description = "Octonionic non-associative N-body gravity engine with composable system building."
+requires-python = ">=3.10"
+authors = [
+    { name = "Maher Ben Abdessalem" },
+]
+license-files = ["LICENSE"]
+dependencies = [
+    "numpy>=1.26",
+    "matplotlib>=3.8",
+    "plotly>=5.20",
+    "nbformat"
+]
+
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+cuda = [
+    "cupy-cuda12x>=13.0",
+]
+
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["octonion_nbody*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"

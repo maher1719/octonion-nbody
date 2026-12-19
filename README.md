@@ -1,0 +1,174 @@
+
+# uoit-gravity
+
+Composable N-body gravity simulation engine driven by the norm of an octonionic associator \([E, u, q]\), backed by `HolographicMultiplier` and integrated with second-order symplectic Velocity Verlet on CPU (row-tiled NumPy) or GPU (shared-memory tiled CUDA via CuPy).
+
+## Features
+
+- **Exact linear associator operator:** Precomputes the 8 × 8 matrix A satisfying \(A E = [E, u, q]\) once per run from `HolographicMultiplier`, matching direct octonion multiplication to floating-point precision with optional isotropic SVD calibration (`calibrate_isotropy=True`).
+- **Arbitrary system construction:** Define any N-body configuration via explicit 3D vectors (`add_body`), relative 3D circular orbits (`add_orbiter` / `CelestialBody.from_circular_orbit`), aimed intruders (`CelestialBody.from_flyby`), barycenter centering (`shift_to_barycenter`), or solar-system presets (`build_solar_system`, `make_rogue_star`).
+- **JSON configuration I/O:** Load and export systems with `SystemBuilder.from_json` / `from_dict` and `SystemBuilder.to_json` / `to_dict` without editing Python code.
+- **CPU & device-resident CUDA backends:** Run row-tiled vectorized NumPy (`NBodySimulator`, default `chunk_size=64`) or a device-resident shared-memory tiled CUDA `RawKernel` (`CudaNBodySimulator`, `inv_r_sq` + `rsqrt` inner loop) that keeps state on VRAM across steps and falls back cleanly to CPU when CUDA is unavailable.
+- **Decoupled visualization & MP4 export:** Render 2D dashboards (inertial or parent-centered), static 3D Matplotlib plots, interactive 3D Plotly HTML scenes (`SimulationVisualizer`), and H.264 `yuv420p` MP4 animations (`SimulationVideoExporter`, including automatic even-dimension padding for arbitrary DPIs).
+
+## Package Structure
+
+```text
+uoit_gravity/
+├── __init__.py
+├── algebra.py         # HolographicMultiplier + OctonionAlgebra
+├── builder.py         # SystemBuilder (fluent API + JSON I/O + barycenter shift)
+├── cuda_law.py        # CudaNonAssociativeGravityLaw (shared-memory tiled RawKernel)
+├── cuda_simulator.py  # CudaNBodySimulator (device-resident Velocity Verlet)
+├── domain.py          # CelestialBody, SimulationConfig, SimulationResult
+├── force_law.py       # NonAssociativeGravityLaw (row-tiled NumPy + exact operator)
+├── presets.py         # build_solar_system, make_rogue_star
+├── simulator.py       # NBodySimulator (CPU Velocity Verlet)
+├── video.py           # SimulationVideoExporter (2D/3D MP4 via Matplotlib + FFmpeg)
+└── visualization.py   # SimulationVisualizer (2D/3D Matplotlib + Plotly)
+test/
+└── test_uoit_gravity.py
+```
+Use code with caution.
+
+Installation
+
+Requires Python 3.10 or newer. MP4 video export requires ffmpeg on PATH (for example, sudo apt install ffmpeg).
+```bash
+# Editable install with test suite
+pip install -e ".[dev]"
+
+# Optional CUDA support (includes bundled nvrtc toolkit headers; use cupy-cuda13x[ctk] on CUDA 13 drivers)
+pip install -e ".[dev,cuda]"
+
+# Run tests
+pytest
+```
+Use code with caution.
+
+Quick Start
+
+
+1. Build a custom system in Python
+
+```python
+import numpy as np
+from uoit_gravity import (
+    CelestialBody,
+    NBodySimulator,
+    SimulationConfig,
+    SimulationVisualizer,
+    SystemBuilder,
+)
+
+bodies = (
+    SystemBuilder()
+    .add_body("Primary", mass=1.2, position=(0.0, 0.0, 0.0), velocity=(0.0, 0.0, 0.0), color="#FBBF24", marker_size=14.0)
+    .add_orbiter("Planet", mass=1.5e-5, around="Primary", radius=1.0, phase_rad=0.4, color="#2563EB", marker_size=7.0)
+    .add_orbiter("Moon", mass=2.0e-7, around="Planet", radius=0.012, inclination_rad=np.deg2rad(12.0), retrograde=True)
+    .add(
+        CelestialBody.from_flyby(
+            name="Intruder",
+            mass=2.5,
+            start_position=(-25.0, -18.0, 5.0),
+            target_point=(0.5, 0.0, 0.0),
+            speed=12.0,
+        )
+    )
+    .shift_to_barycenter()
+    .build()
+)
+
+result = NBodySimulator(bodies, SimulationConfig(years=8.0, dt=0.0005)).run()
+SimulationVisualizer.plot_dashboard_2d(result, center_body="Primary", save_path="dashboard_2d.png")
+```
+Use code with caution.
+
+2. Load a system from JSON
+
+```python
+from uoit_gravity import NBodySimulator, SimulationConfig, SystemBuilder
+
+bodies = SystemBuilder.from_json("systems/binary_flyby.json").build()
+result = NBodySimulator(bodies, SimulationConfig(years=8.0, dt=0.0005)).run()
+```
+Use code with caution.
+
+3. Run on GPU (with automatic CPU fallback)
+
+```python
+from uoit_gravity import CudaNBodySimulator, SimulationConfig, build_solar_system, make_rogue_star
+
+bodies = build_solar_system(rogue_star=make_rogue_star(mass=7.0))
+result = CudaNBodySimulator(
+    bodies,
+    SimulationConfig(years=12.0, dt=0.0005, record_interval=10),
+    fallback_to_cpu=True,
+).run()
+```
+Use code with caution.
+
+4. Export 2D and 3D MP4 videos
+
+```python
+from uoit_gravity import SimulationVideoExporter
+
+exporter = SimulationVideoExporter(result, fps=30, dpi=150)
+exporter.export_2d_mp4("outputs/inner_sun_centered.mp4", max_frames=300, trail_length=180, center_body="Sun", bounds_au=2.5)
+exporter.export_3d_mp4("outputs/full_system_3d.mp4", max_frames=240, trail_length=200, azim_spin_deg=60.0)
+```
+Use code with caution.
+Units default to astronomical units (AU), solar years (yr), and solar masses (M_sun), with $G = 4\pi^2\ \mathrm{AU}^3,\mathrm{yr}^{-2},M_\odot^{-1}$.
+
+Benchmarks & CPU/GPU Parity
+
+Measured locally in IEEE 754 float64 comparing NBodySimulator (CPU) against device-resident CudaNBodySimulator on an NVIDIA GeForce RTX 2050 (sm_86, CuPy RawKernel, synchronized via cp.cuda.Stream.null.synchronize()):
+
+Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
+
+
+Scenario	Max Pos Diff	Max Energy Diff	CPU (ms/step)	GPU (ms/step)	Speedup
+Solar + Rogue (N = 11)
+	7.025e-14	2.274e-13	0.177	0.125	1.42x
+Binary + Flyby (N = 4)
+	0.000e+00	2.842e-14	0.118	0.115	1.02x
+Softened Cluster (N = 193, pair at r < 1e-5 AU)
+	2.910e-11	1.526e-05	17.962	1.263	14.22x
+Non-zero Offset (N = 64)
+	1.355e-20	4.547e-13	2.319	0.330	7.03x
+Medium Cluster (N = 500)
+	6.776e-21	4.547e-13	147.644	3.564	41.43x
+
+
+Larger-N cluster scaling (step() throughput, shared-memory kernel prior to rsqrt rewrite)
+
+
+Bodies (N)	CPU (ms/step)	GPU (ms/step)	Speedup
+200
+	18.176	1.168	15.57x
+1000
+	371.051	4.791	77.44x
+5000
+	8448.006	67.877	124.46x
+
+In the softened close-pair stress test (r < 1e-5 AU), pair potential energy scales near 1e10, so the 1.526e-05 absolute difference corresponds to ~1.5e-15 relative floating-point reduction difference between row-tiled CPU accumulation and block-tiled GPU accumulation.
+
+AI Disclosure
+
+The underlying HolographicMultiplier engine, octonionic associator gravity formulation (compute_E_gravity and leakage-gradient model), solar-system + rogue-star problem setup, scientific direction, local execution, and numerical benchmarking were created and verified by Maher Ben Abdessalem.
+An AI coding assistant (Google LLM) was used during software engineering and packaging to assist with:
+• Refactoring the prototype script into modular classes (domain.py, builder.py, force_law.py, simulator.py, presets.py, visualization.py, video.py, cuda_law.py, and cuda_simulator.py) while keeping HolographicMultiplier unchanged.
+• Deriving the exact $8 \times 8$ linear associator operator, isotropic SVD scaling calibration, Velocity Verlet update, row-tiled NumPy reduction, and shared-memory tiled CUDA RawKernel.
+• Drafting JSON serialization (from_json / to_json), FFmpeg MP4 animation export (SimulationVideoExporter), pytest unit tests, pyproject.toml, CITATION.cff, and this README.md.
+All generated code was reviewed, executed locally on CPU and NVIDIA GeForce RTX 2050 hardware, and checked against direct octonionic associator evaluation and CPU/GPU parity assertions before release.
+
+Author & Citation
+
+• Author: Maher Ben Abdessalem — ORCID: 0000-0001-5948-9718
+• Machine-readable citation metadata is provided in `CITATION.cff`.
+
+License
+
+Released under the MIT License.
+
+
