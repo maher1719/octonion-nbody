@@ -8,3 +8,6 @@ build/
 *.png
 *.html
 *.patch
+*.zip
+mercury_forensic*/
+*.mp4
