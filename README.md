@@ -230,17 +230,24 @@ Even at `|offset| = 1.454` (axisymmetric prolate anisotropy `[1.7998, 1.0615, 1.
 | Exp 7: `SO(3)` rotation of `(e1, e2, e3)` | Max singular-value delta / max `&#124;dr(t)&#124;` | `6.925e-12` / `1.600e-01 AU` |
 | Exp 8: Velocity Verlet order | Log-log global error slope (`dt` in `1e-3..1.25e-4 yr`) | `2.029` |
 
+
 ### 100-Year 9-Body Solar System Validation (`2026-12-19` to `2126-12-19`, `eps_oct = 0.0`)
 
-Integrating the Sun and all 8 major planets (J2000.0 ecliptic elements propagated to `JD 2461393.5`) with isotropic quaternionic `(u, q)` confirms exact $O(\Delta t^2)$ symplectic scaling across `415` captured Mercury perihelia (mean sidereal period `87.96807 d`, peak ecliptic latitude `7.005 deg`):
+Integrating the Sun and all 8 major planets on the `CUDA` backend (`JD 2461393.5`, `quaternionic_default` vacuum, `softening_length_au = 1e-05`, fixed `0.001 yr` snapshot cadence = `100,001` snapshots per run) yields `415` captured Mercury perihelia per level (`~7.98"` synodic fit RMS) and confirms clean second-order Velocity Verlet convergence:
 
-| Run (`record_interval = 10`) | Steps | Raw `d(varpi)/dt` (`"/cy`) | Energy Relative Band |
-| :--- | ---: | ---: | ---: |
-| `dt = 0.0002 yr` | `500,000` | `-3670.78` | `1.537e-08` |
-| `dt = 0.0001 yr` | `1,000,000` | `-523.96` | `3.845e-09` |
-| **Richardson `(4 * r(dt/2) - r(dt)) / 3`** | — | **`+524.98`** | — |
+- **Initial force-law equivalence:** `8.714913e-16` max bodywise relative acceleration mismatch (`4.142967e-16` RMS; minimum pair separation `4.629994e-01 AU`).
+- **1-year CPU / CUDA trajectory parity:** `CUDA` `0.525 s` vs. `CPU` `0.831 s`; max position difference `0.000000e+00 AU` (`Saturn`, `Uranus`, `Neptune`), `2.220446e-16 AU` (`Jupiter`), `5.027227e-15 AU` (`Earth`), and `2.895460e-13 AU` (`Mercury`).
 
-The extrapolated **`+524.98 arcsec/century`** matches the classical Newtonian planetary precession of Mercury (`~+532 arcsec/century`, excluding General Relativity's `+42.98 arcsec/century` and minor mean-element vs. osculating-epoch offsets), while the $O(\Delta t^2)$ shadow-Hamiltonian error shrinks by an exact factor of **`4.000`** (`-4195.76"/cy` to `-1048.94"/cy`) when halving `dt`.
+| `dt` (yr) | Steps | `record_interval` | Raw `d(varpi)/dt` (`"/cy`) | Period (`days`) | Fit RMS (`"`) | Energy relative band | Endpoint drift (`%`) | Elapsed (`s`) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `0.000100` | `1,000,000` | `10` | `-523.963442` | `87.968069` | `7.984178` | `3.845241e-09` | `1.499015e-09` | `44.60` |
+| `0.000050` | `2,000,000` | `20` | `+262.849601` | `87.968073` | `7.981300` | `9.613524e-10` | `3.777581e-10` | `78.91` |
+| `0.000025` | `4,000,000` | `40` | `+459.555921` | `87.968074` | `7.980775` | `2.404993e-10` | `6.832566e-11` | `157.66` |
+| **Richardson (`0.0001` / `0.00005`)** | — | — | **`+525.120616`** | — | — | — | — | — |
+| **Richardson (`0.00005` / `0.000025`)** | — | — | **`+525.124694`** | — | — | — | — | — |
+
+Observed convergence order across the three levels is **`1.99997757`**, the two Richardson estimates agree to **`0.004078"/cy`**, and each halving of `dt` cuts the relative energy band by `~4x` (`3.845e-09` -> `9.614e-10` -> `2.405e-10`). The extrapolated **`+525.12"/cy`** rate matches classical Newtonian planetary precession (`~+532"/cy`, excluding General Relativity's `+42.98"/cy` and single-century osculating vs. multi-millennium secular mean-element differences) without applying any ad-hoc two-body bias subtraction. Reproduced in run archive `mercury_clean_convergence_20261219T223513Z`.
+
 
 
 ## Physical Scope & Limitations
