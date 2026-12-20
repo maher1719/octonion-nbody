@@ -48,6 +48,12 @@ dev = [
 cuda = [
     "cupy-cuda12x>=13.0",
 ]
+cuda12 = [
+    "cupy-cuda12x>=13.0",
+]
+cuda13 = [
+    "cupy-cuda13x",
+]
 
 
 [tool.setuptools.packages.find]

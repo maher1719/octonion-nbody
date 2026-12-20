@@ -1,9 +1,10 @@
-from pathlib import Path
 import shutil
+from pathlib import Path
+from typing import Any
 
 import matplotlib.pyplot as plt
-from matplotlib.animation import FFMpegWriter, FuncAnimation
 import numpy as np
+from matplotlib.animation import FFMpegWriter, FuncAnimation
 
 from .domain import SimulationResult
 
@@ -140,7 +141,7 @@ class SimulationVideoExporter:
         def update(frame_idx: int):
             step = int(frame_ids[frame_idx])
             start = 0 if trail_length is None else max(0, step - trail_length)
-            artists = []
+            artists: list[Any] = []
             for body in self.result.bodies:
                 xy = trajs[body.name]
                 lines[body.name].set_data(xy[start : step + 1, 0], xy[start : step + 1, 1])

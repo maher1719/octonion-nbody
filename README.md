@@ -13,7 +13,7 @@ Composable N-body gravity simulation engine driven by the norm of an octonionic 
 
 ## Features
 
-- **Exact linear associator operator:** Precomputes the 8 × 8 matrix A satisfying \(A E = [E, u, q]\) once per run from `HolographicMultiplier`, matching direct octonion multiplication to floating-point precision with optional isotropic SVD calibration (`calibrate_isotropy=True`).
+- **Exact linear associator operator:** Precomputes the 8 × 8 matrix A satisfying \(A E = [E, u, q]\) once per run from `HolographicMultiplier`, matching direct octonion multiplication to floating-point precision with optional mean-singular-value normalisation (`calibrate_isotropy=True`; this rescales the spatial map but does **not** make an anisotropic vacuum isotropic, see `anisotropy_ratio`).
 - **Arbitrary system construction:** Define any N-body configuration via explicit 3D vectors (`add_body`), relative 3D circular orbits (`add_orbiter` / `CelestialBody.from_circular_orbit`), aimed intruders (`CelestialBody.from_flyby`), barycenter centering (`shift_to_barycenter`), or solar-system presets (`build_solar_system`, `make_rogue_star`).
 - **JSON configuration I/O:** Load and export systems with `SystemBuilder.from_json` / `from_dict` and `SystemBuilder.to_json` / `to_dict` without editing Python code.
 - **CPU & device-resident CUDA backends:** Run row-tiled vectorized NumPy (`NBodySimulator`, default `chunk_size=64`) or a device-resident shared-memory tiled CUDA `RawKernel` (`CudaNBodySimulator`, `inv_r_sq` + `rsqrt` inner loop) that keeps state on VRAM across steps and falls back cleanly to CPU when CUDA is unavailable.
@@ -51,8 +51,9 @@ Or locally if you cloned the repo
 # Editable install with test suite
 pip install -e ".[dev]"
 
-# Optional CUDA support (includes bundled nvrtc toolkit headers; use cupy-cuda13x[ctk] on CUDA 13 drivers)
-pip install -e ".[dev,cuda]"
+# Optional CUDA support: pick the extra that matches your driver
+pip install -e ".[dev,cuda12]"   # CUDA 12 drivers (alias: .[cuda])
+pip install -e ".[dev,cuda13]"   # CUDA 13 drivers
 
 # Run tests
 pytest
@@ -231,7 +232,7 @@ Even at `|offset| = 1.454` (axisymmetric prolate anisotropy `[1.7998, 1.0615, 1.
 | Exp 8: Velocity Verlet order | Log-log global error slope (`dt` in `1e-3..1.25e-4 yr`) | `2.029` |
 
 
-### 100-Year 9-Body Solar System Validation (`2026-12-19` to `2126-12-19`, `eps_oct = 0.0`)
+### 100-Year 9-Body Solar System Validation (`2026-12-19` to `2126-12-19`, `eps_oct = 0.0`, v0.3.0)
 
 Integrating the Sun and all 8 major planets on the `CUDA` backend (`JD 2461393.5`, `quaternionic_default` vacuum, `softening_length_au = 1e-05`, fixed `0.001 yr` snapshot cadence = `100,001` snapshots per run) yields `415` captured Mercury perihelia per level (`~7.98"` synodic fit RMS) and confirms clean second-order Velocity Verlet convergence:
 
@@ -254,6 +255,8 @@ Observed convergence order across the three levels is **`1.99997757`**, the two 
 
 - **Mathematical testbed, not a replacement for General Relativity:** `octonion-nbody` models instantaneous pairwise interactions from an associator norm and does not include finite propagation speed ($c$), light bending, Shapiro delay, or gravitational radiation.
 - **Pairwise non-additive potential:** Each pair $(i, j)$ satisfies Newton's third law and conserves total Hamiltonian energy, yet summing separate Euclidean norms does not derive from a single linear field equation such as Poisson's equation or Einstein's field equations.
+- **Long-range force law with a non-zero offset:** For a quaternionic `(u, q)` the offset `[E3, u, q]` is zero and the force is exactly Newtonian. For a non-zero offset the position-dependent part of the pair potential falls like `1/r^2`, so beyond a crossover radius the force falls like `1/r^3`, not `1/r^2`. By default the offset is an absolute energy in the chosen units, so the crossover radius depends on the masses (light pairs leave the Newtonian regime first) and on the unit system. Set `offset_length_scale` (AU by default) in `AlgebraicVacuum` / `SimulationConfig` to make the offset proportional to `G m_i m_j`: the force then scales with `m_i m_j` for every pair and the vacuum is unit-independent.
+- **Softening is a repulsive core:** inside `softening_length` the force has constant magnitude and points away from the partner (the potential has its minimum at `r = softening_length`). It is not Plummer softening.
 - **Strong observational bounds on `EPS_OCT`:** Nonzero octonionic vacuum components (`e4..e7`) break $SO(3)$ isotropy and produce Stark-like precession and angular-momentum drift (for example, `+1.9115 deg/orbit` at `EPS_OCT = 3.0e-6`), far above Solar System limits such as Mercury's `43 arcseconds` (`0.0119 deg`) per century.
 
 ## The paramters u and q

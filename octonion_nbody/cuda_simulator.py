@@ -1,4 +1,4 @@
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 
@@ -27,11 +27,12 @@ class CudaNBodySimulator:
         self.config = config or SimulationConfig()
         if not 32 <= int(block_size) <= 1024:
             raise ValueError(
-                "block_size must be between 32 and 1024 (the kernel stages 24 matrix entries "
+                "block_size must be between 32 and 1024 (the kernel stages 12 matrix entries "
                 "through shared memory using the first threads of each block)."
             )
         self.block_size = int(block_size)
         self.use_cuda = cuda_available()
+        self._cpu_fallback: NBodySimulator | None = None
 
         if not self.use_cuda:
             if not fallback_to_cpu:
@@ -48,13 +49,11 @@ class CudaNBodySimulator:
             calibrate_isotropy=self.config.calibrate_isotropy,
             block_size=self.block_size,
             fallback_to_cpu=False,
+            offset_length_scale=self.config.offset_length_scale,
         )
 
         self._n = len(self.bodies)
         self._grid = (self._n + self.block_size - 1) // self.block_size
-        self._g_scaled = float(
-            self.config.gravitational_constant * self.force_law.norm_scale
-        )
 
         pos_host = np.ascontiguousarray([b.position for b in self.bodies], dtype=np.float64)
         vel_host = np.ascontiguousarray([b.velocity for b in self.bodies], dtype=np.float64)
@@ -69,19 +68,12 @@ class CudaNBodySimulator:
         self._launch_forces()
 
     def _launch_forces(self) -> None:
+        assert self.force_law._kernel is not None
         self.force_law._kernel(
             (self._grid,),
             (self.block_size,),
-            (
-                self.d_pos,
-                self.d_mass,
-                self.force_law._d_map,
-                self.force_law._d_offset,
-                np.int32(self._n),
-                np.float64(self._g_scaled),
-                np.float64(self.force_law.softening_sq),
-                self.d_acc,
-                self.d_pot,
+            self.force_law.kernel_args(
+                self.d_pos, self.d_mass, self._n, self.d_acc, self.d_pot
             ),
             shared_mem=self.force_law.shared_mem_bytes,
         )

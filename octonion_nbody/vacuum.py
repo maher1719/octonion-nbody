@@ -1,9 +1,12 @@
-from dataclasses import dataclass
 import json
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 import numpy as np
+
 
 @dataclass(frozen=True)
 class OctonionState:
@@ -92,6 +95,14 @@ class AlgebraicVacuum:
     u: OctonionState
     q: OctonionState
     calibrate_isotropy: bool = True
+    offset_length_scale: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.offset_length_scale is not None:
+            value = float(self.offset_length_scale)
+            if not math.isfinite(value) or value <= 0.0:
+                raise ValueError("offset_length_scale must be None or a finite, strictly positive number.")
+            object.__setattr__(self, "offset_length_scale", value)
 
     @classmethod
     def quaternionic_default(cls, calibrate_isotropy: bool = True) -> "AlgebraicVacuum":
@@ -109,6 +120,7 @@ class AlgebraicVacuum:
         u_oct_dir: Sequence[float] = (1.0, -0.5, 0.3, 0.2),
         q_oct_dir: Sequence[float] = (-0.4, 0.8, -0.2, 0.5),
         calibrate_isotropy: bool = True,
+        offset_length_scale: float | None = None,
     ) -> "AlgebraicVacuum":
         """Perturb the quaternionic baseline by eps_oct in slots e4..e7."""
         base = cls.quaternionic_default(calibrate_isotropy=calibrate_isotropy)
@@ -116,6 +128,7 @@ class AlgebraicVacuum:
             u=base.u.with_octonionic_perturbation(u_oct_dir, scale=eps_oct),
             q=base.q.with_octonionic_perturbation(q_oct_dir, scale=eps_oct),
             calibrate_isotropy=calibrate_isotropy,
+            offset_length_scale=offset_length_scale,
         )
 
     @classmethod
@@ -128,6 +141,9 @@ class AlgebraicVacuum:
             u=OctonionState(tuple(float(v) for v in u_raw)),  # type: ignore[arg-type]
             q=OctonionState(tuple(float(v) for v in q_raw)),  # type: ignore[arg-type]
             calibrate_isotropy=bool(spec.get("calibrate_isotropy", True)),
+            offset_length_scale=(
+                None if spec.get("offset_length_scale") is None else float(spec["offset_length_scale"])
+            ),
         )
 
     @classmethod
@@ -142,11 +158,14 @@ class AlgebraicVacuum:
         return cls.from_dict(parsed)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "u": list(self.u.components),
             "q": list(self.q.components),
             "calibrate_isotropy": self.calibrate_isotropy,
         }
+        if self.offset_length_scale is not None:
+            payload["offset_length_scale"] = self.offset_length_scale
+        return payload
 
     def to_json(self, path: str | Path | None = None, indent: int = 2) -> str:
         payload = json.dumps(self.to_dict(), indent=indent)

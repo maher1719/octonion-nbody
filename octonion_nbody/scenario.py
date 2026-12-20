@@ -1,10 +1,12 @@
 import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 from .builder import SystemBuilder
-from .domain import CelestialBody, G_ASTRONOMICAL, SimulationConfig
+from .domain import G_ASTRONOMICAL, CelestialBody, SimulationConfig
 from .vacuum import AlgebraicVacuum
+
 
 def load_scenario_dict(spec: Mapping[str, Any]) -> tuple[list[CelestialBody], SimulationConfig]:
     """Parse a combined scenario mapping into (bodies, SimulationConfig)."""
@@ -73,6 +75,7 @@ def save_scenario_json(
             "u": list(config.u_state),
             "q": list(config.q_state),
             "calibrate_isotropy": config.calibrate_isotropy,
+            "offset_length_scale": config.offset_length_scale,
         }
     )
     payload = {

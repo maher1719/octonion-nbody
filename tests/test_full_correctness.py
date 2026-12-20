@@ -19,6 +19,8 @@ Layout
   8. Project metadata and shipped JSON examples
   9. VALIDATION & HYGIENE - input validation, degenerate vacua, CUDA block_size, dead-code and
                           metadata guards (these were xfail "known gaps" before they were fixed).
+ 10. v0.3.1 additions     - closed-form multiplier, offset_length_scale, anisotropy diagnostics,
+                          cached potential energy, extra config validation.
 """
 from __future__ import annotations
 
@@ -1340,3 +1342,321 @@ class TestValidationAndHygiene:
             pytest.skip("citation.cff not present")
         m = re.search(r'^url:\s*"?([^"\n]+)"?', cff.read_text(), re.M)
         assert m and re.fullmatch(r"https://[A-Za-z0-9./_-]+", m.group(1)), m.group(1) if m else "no url"
+
+
+# =============================================================================
+# 10. CLOSED-FORM MULTIPLIER / OFFSET LENGTH SCALE / ANISOTROPY / ENERGY CACHE
+# =============================================================================
+import gc  # noqa: E402
+import weakref  # noqa: E402
+
+from octonion_nbody import cd_multiply_indices  # noqa: E402
+
+
+class TestClosedFormMultiplier:
+    @pytest.mark.parametrize("n", [8, 16, 64, 256, 512])
+    def test_exhaustive_against_independent_reference(self, n):
+        for i in range(n):
+            for j in range(n):
+                assert cd_multiply_indices(i, j) == cd_basis(i, j, n)
+
+    def test_random_pairs_up_to_dimension_2_pow_40(self):
+        rng = np.random.default_rng(0)
+        for _ in range(5000):
+            bits = int(rng.integers(1, 41))
+            n = 1 << bits
+            i, j = (int(rng.integers(0, n)) for _ in range(2))
+            assert cd_multiply_indices(i, j) == cd_basis(i, j, n)
+
+    def test_numpy_integer_inputs_and_negative_rejection(self):
+        assert cd_multiply_indices(np.int64(5), np.int32(3)) == cd_multiply_indices(5, 3)
+        with pytest.raises(ValueError):
+            cd_multiply_indices(-1, 2)
+        with pytest.raises(ValueError):
+            cd_multiply_indices(-3, -3)
+
+    def test_multiplier_instances_are_not_kept_alive_by_a_cache(self):
+        hm = HolographicMultiplier()
+        hm.multiply(5, 9)
+        ref = weakref.ref(hm)
+        del hm
+        gc.collect()
+        assert ref() is None
+
+    def test_constructing_a_multiplier_does_not_touch_other_instances(self):
+        a = HolographicMultiplier()
+        before = [a.multiply(i, j) for i in range(16) for j in range(16)]
+        HolographicMultiplier()
+        assert before == [a.multiply(i, j) for i in range(16) for j in range(16)]
+
+    def test_legacy_arguments_warn_but_default_does_not(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            HolographicMultiplier()
+            HolographicMultiplier(mode="recursive")
+        with pytest.warns(DeprecationWarning):
+            HolographicMultiplier(cache_size=5)
+        with pytest.warns(DeprecationWarning):
+            HolographicMultiplier(mode="iterative")
+
+    def test_get_cell_alias_still_works_and_checks_range(self):
+        hm = HolographicMultiplier()
+        assert hm.get_cell_holographic_cached(3, 5, 6) == cd_multiply_indices(5, 6)
+        with pytest.raises(ValueError):
+            hm.get_cell_holographic_cached(2, 5, 6)
+
+    def test_octonion_algebra_uses_structure_tensor_consistent_with_multiplier(self):
+        alg = OctonionAlgebra()
+        for i in range(8):
+            for j in range(8):
+                sign, idx = cd_multiply_indices(i, j)
+                assert alg._structure[i, j, idx] == sign
+                assert np.count_nonzero(alg._structure[i, j]) == 1
+
+
+OFFSET_SCALES = [1e3, 0.05]
+
+
+class TestOffsetLengthScale:
+    @pytest.mark.parametrize("bad", [0.0, -1.0, float("nan"), float("inf")])
+    def test_invalid_scale_rejected_everywhere(self, bad):
+        with pytest.raises(ValueError, match="offset_length_scale"):
+            NonAssociativeGravityLaw(G, SOFT, U_BIG, Q_BIG, True, offset_length_scale=bad)
+        with pytest.raises(ValueError, match="offset_length_scale"):
+            SimulationConfig(offset_length_scale=bad)
+        with pytest.raises(ValueError, match="offset_length_scale"):
+            AlgebraicVacuum(OctonionState(U_BIG), OctonionState(Q_BIG), offset_length_scale=bad)
+
+    @pytest.mark.parametrize("ell", OFFSET_SCALES)
+    def test_zero_offset_vacuum_is_unaffected_and_newtonian(self, ell):
+        pos, m = rand_system(n=6, seed=21)
+        a, U = NonAssociativeGravityLaw(G, SOFT, DEF.u_state, DEF.q_state, True, offset_length_scale=ell) \
+            .all_pairs_accelerations_and_potential(pos, m)
+        a_n, U_n = newtonian(pos, m)
+        assert np.allclose(a, a_n, rtol=1e-12) and U == pytest.approx(U_n, rel=1e-12)
+
+    @pytest.mark.parametrize("name", list(OCT_VACUA))
+    @pytest.mark.parametrize("ell", OFFSET_SCALES)
+    def test_force_is_proportional_to_mass_product(self, name, ell):
+        law = NonAssociativeGravityLaw(G, SOFT, *OCT_VACUA[name], True, offset_length_scale=ell)
+
+        def force(mi, mj):
+            pos = np.array([[0.0, 0, 0], [1.3, 0.4, -0.7]])
+            a, _ = law.all_pairs_accelerations_and_potential(pos, np.array([mi, mj]))
+            return a[0] * mi
+
+        base = force(0.3, 2e-3)
+        assert np.allclose(force(3.0, 2e-3), 10.0 * base, rtol=1e-10)
+        assert np.allclose(force(0.3, 2e-2), 10.0 * base, rtol=1e-10)
+
+    @pytest.mark.parametrize("name", list(OCT_VACUA))
+    def test_mass_unit_invariance_only_with_offset_scale(self, name):
+        """Same physical system, masses in another unit (m -> k m, G -> G/k): identical accelerations."""
+        pos, m = rand_system(n=5, seed=22)
+        m = m * 1e-5  # light bodies: the offset matters (heavy ones stay Newtonian either way)
+        k = 1e3
+
+        def acc(ell, kk):
+            law = NonAssociativeGravityLaw(G / kk, SOFT, *OCT_VACUA[name], True, offset_length_scale=ell)
+            return law.all_pairs_accelerations_and_potential(pos, m * kk)[0]
+
+        assert np.allclose(acc(0.05, 1.0), acc(0.05, k), rtol=1e-9, atol=0.0)
+        # default (absolute offset) mode is unit-dependent; atol=0 because these accelerations are tiny
+        assert not np.allclose(acc(None, 1.0), acc(None, k), rtol=1e-3, atol=0.0)
+
+    def test_default_offset_mode_breaks_force_proportionality_documented(self):
+        law = make_law(*OCT_VACUA["small"])
+
+        def ratio(mi, mj):
+            pos = np.array([[0.0, 0, 0], [30.0, 0, 0]])
+            a, _ = law.all_pairs_accelerations_and_potential(pos, np.array([mi, mj]))
+            return np.linalg.norm(a[0]) * mi / (G * mi * mj / 900.0)
+
+        assert ratio(1.0, 1.0) == pytest.approx(1.0, rel=1e-6)   # heavy pair: Newtonian
+        assert ratio(1.0, 3e-6) < 0.7                              # light pair: offset-dominated
+
+    @pytest.mark.parametrize("name", list(OCT_VACUA))
+    @pytest.mark.parametrize("ell", OFFSET_SCALES)
+    def test_symmetry_gradient_and_scalar_reference(self, name, ell):
+        law = NonAssociativeGravityLaw(G, SOFT, *OCT_VACUA[name], True, offset_length_scale=ell)
+        pos, m = rand_system(n=3, seed=23)
+        a, _ = law.all_pairs_accelerations_and_potential(pos, m)
+        F = a * m[:, None]
+        assert np.linalg.norm(F.sum(0)) / np.max(np.linalg.norm(F, axis=1)) < 1e-12
+        # larger step: the scaled potential carries a big constant offset, so tiny steps lose precision
+        num = fd_force(law, pos, m, h=2e-5)
+        assert np.max(np.abs(F - num)) / np.max(np.abs(num)) < 1e-6
+        pos, m = rand_system(n=6, seed=24)
+        pos[1] = pos[0] + np.array([2e-6, -1e-6, 1e-6])  # softened pair
+        a_vec, U_vec = law.all_pairs_accelerations_and_potential(pos, m)
+        a_ref = np.zeros_like(pos)
+        U_ref = 0.0
+        for i in range(6):
+            for j in range(i + 1, 6):
+                leak, g = law.pair_leakage_and_gradient(pos[i] - pos[j], m[i], m[j])
+                U_ref -= leak
+                a_ref[i] += g / m[i]
+                a_ref[j] -= g / m[j]
+        assert np.allclose(a_vec, a_ref, rtol=1e-9, atol=1e-9 * np.abs(a_vec).max())
+        assert U_vec == pytest.approx(U_ref, rel=1e-12)
+
+    def test_long_range_exponent_is_minus_three_beyond_crossover(self):
+        law = NonAssociativeGravityLaw(G, SOFT, *VACUA["big"], True, offset_length_scale=1e3)
+
+        def f(r):
+            a, _ = law.all_pairs_accelerations_and_potential(np.array([[0.0, 0, 0], [r, 0, 0]]), np.array([1.0, 1.0]))
+            return np.linalg.norm(a[0])
+
+        slope = lambda r: np.log(f(1.01 * r) / f(r)) / np.log(1.01)
+        assert slope(0.1) == pytest.approx(-2.0, abs=0.01)
+        assert slope(1e5) == pytest.approx(-3.0, abs=0.01)
+
+    def test_vacuum_json_roundtrip_and_backward_compatible_dict(self, tmp_path):
+        plain = AlgebraicVacuum(OctonionState(U_BIG), OctonionState(Q_BIG))
+        assert "offset_length_scale" not in plain.to_dict()
+        scaled = AlgebraicVacuum(OctonionState(U_BIG), OctonionState(Q_BIG), offset_length_scale=2.5)
+        assert scaled.to_dict()["offset_length_scale"] == 2.5
+        assert AlgebraicVacuum.from_dict(scaled.to_dict()) == scaled
+        assert AlgebraicVacuum.from_json(scaled.to_json()) == scaled
+        assert AlgebraicVacuum.weak_octonionic(offset_length_scale=4.0).offset_length_scale == 4.0
+
+    def test_config_takes_scale_from_vacuum_and_scenario_roundtrips(self, tmp_path):
+        vac = AlgebraicVacuum(OctonionState(U_BIG), OctonionState(Q_BIG), offset_length_scale=7.0)
+        cfg = SimulationConfig(years=0.1, dt=1e-3, vacuum=vac)
+        assert cfg.offset_length_scale == 7.0
+        p = save_scenario_json(tmp_path / "s.json", two_body(), cfg)
+        _, cfg2 = load_scenario_json(p)
+        assert cfg2.offset_length_scale == 7.0 and cfg2 == cfg
+        _, plain = load_scenario_json(save_scenario_json(tmp_path / "t.json", two_body(), SimulationConfig(years=0.1, dt=1e-3)))
+        assert plain.offset_length_scale is None
+
+    def test_simulator_uses_the_configured_scale(self):
+        cfg = SimulationConfig(u_state=U_BIG, q_state=Q_BIG, offset_length_scale=0.05)
+        assert NBodySimulator(solar_like(), cfg).force_law.offset_length_scale == 0.05
+        assert NBodySimulator(solar_like(), SimulationConfig(u_state=U_BIG, q_state=Q_BIG)).force_law.offset_length_scale is None
+
+    def test_scaled_mode_conserves_momentum_and_has_second_order_energy(self):
+        errs = []
+        for dt in (4e-4, 2e-4, 1e-4):
+            bodies = [CelestialBody("C", 1.0, (0, 0, 0), (0.001, 0, 0)),
+                      CelestialBody("O", 0.01, (1.0, 0, 0), (0, 2 * np.pi * 0.85, 0))]
+            cfg = SimulationConfig(years=1.0, dt=dt, record_interval=10, u_state=U_BIG, q_state=Q_BIG, offset_length_scale=1e3)
+            sim = NBodySimulator(bodies, cfg)
+            p0 = momentum(sim)
+            e = sim.run().energies
+            assert np.linalg.norm(momentum(sim) - p0) < 1e-12
+            errs.append((e.max() - e.min()) / abs(e.mean()))
+        assert all(3.5 < errs[i] / errs[i + 1] < 4.5 for i in range(2)), errs
+
+    @needs_cuda
+    @pytest.mark.parametrize("name", list(OCT_VACUA))
+    @pytest.mark.parametrize("ell", OFFSET_SCALES)
+    def test_cuda_matches_cpu_with_offset_scale(self, name, ell):
+        u, q = OCT_VACUA[name]
+        gpu = CudaNonAssociativeGravityLaw(G, SOFT, u, q, True, fallback_to_cpu=False, offset_length_scale=ell)
+        cpu = NonAssociativeGravityLaw(G, SOFT, u, q, True, offset_length_scale=ell)
+        pos, m = rand_system(n=200, seed=31)
+        pos[1] = pos[0] + np.array([2e-6, -1e-6, 1e-6])
+        a_c, p_c = cpu.all_pairs_accelerations_and_potential(pos, m)
+        a_g, p_g = gpu.all_pairs_accelerations_and_potential(pos, m)
+        assert np.allclose(a_c, a_g, rtol=1e-9, atol=1e-10 * np.abs(a_c).max()) and p_g == pytest.approx(p_c, rel=1e-10)
+
+    @needs_cuda
+    def test_cuda_simulator_with_offset_scale_matches_cpu(self):
+        cfg = SimulationConfig(years=0.05, dt=1e-3, record_interval=5, u_state=U_BIG, q_state=Q_BIG, offset_length_scale=0.05)
+        cpu = NBodySimulator(solar_like(), cfg).run()
+        gpu = CudaNBodySimulator(solar_like(), cfg, fallback_to_cpu=False).run()
+        assert np.allclose(gpu.energies, cpu.energies, rtol=1e-10, atol=1e-10)
+
+
+class TestAnisotropyDiagnostics:
+    def test_default_is_isotropic(self):
+        law = make_law()
+        assert law.is_isotropic() and law.anisotropy_ratio == pytest.approx(1.0, abs=1e-9)
+
+    def test_big_vacuum_is_anisotropic_even_with_calibration(self):
+        law = make_law(*VACUA["big"], calibrate=True)
+        assert not law.is_isotropic() and law.anisotropy_ratio > 1.5
+        assert np.all(np.diff(law.singular_values) <= 1e-15)  # descending
+        assert make_law(*VACUA["big"], calibrate=False).anisotropy_ratio == pytest.approx(law.anisotropy_ratio)
+
+
+class TestCachedPotentialEnergy:
+    def test_recorded_energies_equal_fresh_recomputation(self):
+        cfg = SimulationConfig(years=0.03, dt=1e-3, record_interval=1, u_state=U_BIG, q_state=Q_BIG)
+        sim = NBodySimulator(solar_like(), cfg)
+        ref = NBodySimulator(solar_like(), cfg)
+        res = sim.run()
+        for k in range(len(res.times)):
+            kin = 0.5 * float(np.sum(ref.masses * np.sum(ref.velocities**2, axis=1)))
+            _, pot = ref.force_law.all_pairs_accelerations_and_potential(ref.positions, ref.masses)
+            assert res.energies[k] == pytest.approx(kin + pot, rel=1e-13)
+            if k < len(res.times) - 1:
+                ref.step(1e-3)
+
+    def test_total_energy_after_step_does_not_reevaluate_forces(self):
+        sim = NBodySimulator(solar_like(), SimulationConfig())
+        calls = [0]
+        original = sim.force_law.all_pairs_accelerations_and_potential
+
+        def counting(*args, **kwargs):
+            calls[0] += 1
+            return original(*args, **kwargs)
+
+        sim.force_law.all_pairs_accelerations_and_potential = counting
+        sim.step(1e-3)
+        after_step = calls[0]
+        sim.total_energy()
+        sim.total_energy()
+        assert calls[0] == after_step
+
+    def test_cache_is_invalidated_when_positions_change_externally(self):
+        sim = NBodySimulator(solar_like(), SimulationConfig())
+        e0 = sim.total_energy()
+        sim.positions[1] += np.array([0.1, 0.0, 0.0])
+        _, pot = sim.force_law.all_pairs_accelerations_and_potential(sim.positions, sim.masses)
+        kin = 0.5 * float(np.sum(sim.masses * np.sum(sim.velocities**2, axis=1)))
+        assert sim.total_energy() == pytest.approx(kin + pot, rel=1e-13) and sim.total_energy() != e0
+
+
+class TestExtraConfigValidation:
+    @pytest.mark.parametrize("kw", [dict(years=float("nan")), dict(years=float("inf")), dict(dt=float("nan")),
+                                    dict(dt=float("inf")), dict(gravitational_constant=0.0),
+                                    dict(gravitational_constant=-1.0), dict(gravitational_constant=float("nan")),
+                                    dict(gravitational_constant=float("inf"))])
+    def test_non_finite_or_non_positive_values_rejected(self, kw):
+        with pytest.raises(ValueError):
+            SimulationConfig(**kw)
+
+
+class TestCudaLauncherContract:
+    """CPU-only guard: the Python launcher must pass exactly what the kernel signature declares."""
+
+    def _kernel_params(self):
+        from octonion_nbody.cuda_law import _PAIRWISE_KERNEL_SRC as src
+
+        head = src[src.index("void non_assoc_gravity_kernel(") + len("void non_assoc_gravity_kernel("):]
+        head = head[: head.index(") {")]
+        head = re.sub(r"//[^\n]*", "", head)
+        return [p.strip() for p in head.split(",") if p.strip()]
+
+    @pytest.mark.parametrize("ell", [None, 0.05])
+    def test_argument_count_order_and_dtypes_match_kernel_signature(self, ell):
+        law = CudaNonAssociativeGravityLaw(G, SOFT, U_BIG, Q_BIG, True, offset_length_scale=ell)
+        sentinel = object()
+        args = law.kernel_args(sentinel, sentinel, 7, sentinel, sentinel)
+        params = self._kernel_params()
+        assert len(args) == len(params)
+        for arg, decl in zip(args, params):
+            if "*" in decl:
+                assert arg is sentinel or arg is law._d_gram or arg is law._d_offset_proj or arg is None, decl
+            elif re.search(r"\bint\b", decl):
+                assert isinstance(arg, np.int32), decl
+            else:
+                assert isinstance(arg, np.float64), decl
+
+    def test_scaled_flag_and_inverse_length_are_encoded(self):
+        plain = CudaNonAssociativeGravityLaw(G, SOFT, U_BIG, Q_BIG, True).kernel_args(None, None, 3, None, None)
+        scaled = CudaNonAssociativeGravityLaw(G, SOFT, U_BIG, Q_BIG, True, offset_length_scale=4.0).kernel_args(None, None, 3, None, None)
+        assert (plain[5], plain[6]) == (0, 0.0)
+        assert (scaled[5], scaled[6]) == (1, 0.25)

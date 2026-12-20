@@ -1,11 +1,11 @@
 import json
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 import numpy as np
 
-from .domain import CelestialBody, G_ASTRONOMICAL
-
+from .domain import G_ASTRONOMICAL, CelestialBody
 
 
 class SystemBuilder:

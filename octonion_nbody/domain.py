@@ -1,7 +1,8 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 import numpy as np
+
 from .vacuum import AlgebraicVacuum
 
 G_ASTRONOMICAL = 4.0 * (np.pi**2)
@@ -62,8 +63,16 @@ class CelestialBody:
             speed * cos_p * cos_i,
             speed * cos_p * sin_i,
         )
-        position = tuple(parent.position[k] + rel_pos[k] for k in range(3))
-        velocity = tuple(parent.velocity[k] + rel_vel[k] for k in range(3))
+        position = (
+            parent.position[0] + rel_pos[0],
+            parent.position[1] + rel_pos[1],
+            parent.position[2] + rel_pos[2],
+        )
+        velocity = (
+            parent.velocity[0] + rel_vel[0],
+            parent.velocity[1] + rel_vel[1],
+            parent.velocity[2] + rel_vel[2],
+        )
         return cls(
             name=name,
             mass=mass,
@@ -120,17 +129,24 @@ class SimulationConfig:
     q_state: tuple[float, ...] = (0.0, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0)
     calibrate_isotropy: bool = True
     vacuum: AlgebraicVacuum | None = None
-
+    offset_length_scale: float | None = None
 
     def __post_init__(self) -> None:
         if self.vacuum is not None:
             object.__setattr__(self, "u_state", self.vacuum.u.components)
             object.__setattr__(self, "q_state", self.vacuum.q.components)
             object.__setattr__(self, "calibrate_isotropy", self.vacuum.calibrate_isotropy)
-        if self.years <= 0.0 or self.dt <= 0.0:
-            raise ValueError("years and dt must be strictly positive.")
+            object.__setattr__(self, "offset_length_scale", self.vacuum.offset_length_scale)
+        if not (np.isfinite(self.years) and np.isfinite(self.dt)) or self.years <= 0.0 or self.dt <= 0.0:
+            raise ValueError("years and dt must be finite and strictly positive.")
+        if not np.isfinite(self.gravitational_constant) or self.gravitational_constant <= 0.0:
+            raise ValueError("gravitational_constant must be finite and strictly positive.")
         if self.record_interval < 1:
             raise ValueError("record_interval must be >= 1.")
+        if self.offset_length_scale is not None and (
+            not np.isfinite(self.offset_length_scale) or self.offset_length_scale <= 0.0
+        ):
+            raise ValueError("offset_length_scale must be None or a finite, strictly positive number.")
         if not np.isfinite(self.softening_length) or self.softening_length <= 0.0:
             raise ValueError("softening_length must be a finite, strictly positive number.")
         if len(self.u_state) != 8 or len(self.q_state) != 8:

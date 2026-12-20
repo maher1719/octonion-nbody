@@ -12,8 +12,11 @@ extern "C" __global__
 void non_assoc_gravity_kernel(
     const double* __restrict__ pos,
     const double* __restrict__ mass,
-    const double* __restrict__ M,
-    const double* __restrict__ offset,
+    const double* __restrict__ gram,      // K = M^T M, row-major 3x3
+    const double* __restrict__ cvec,      // c = M^T offset
+    const double offset_sq,               // |offset|^2
+    const int scaled_offset,              // 1: offset gain = tension / ell, 0: absolute offset
+    const double inv_ell,                 // 1 / offset_length_scale (used when scaled_offset)
     const int n,
     const double G_scaled,
     const double soft_sq,
@@ -26,17 +29,17 @@ void non_assoc_gravity_kernel(
     double* sh_y = sh_x + B;           // [B]
     double* sh_z = sh_y + B;           // [B]
     double* sh_m = sh_z + B;           // [B]
-    double* sh_M = sh_m + B;           // [24]
-    double* sh_off = sh_M + 24;        // [8]
+    double* sh_K = sh_m + B;           // [9]
+    double* sh_c = sh_K + 9;           // [3]
 
     const int tid = threadIdx.x;
     const int i = blockDim.x * blockIdx.x + tid;
 
-    if (tid < 24) {
-        sh_M[tid] = M[tid];
+    if (tid < 9) {
+        sh_K[tid] = gram[tid];
     }
-    if (tid < 8) {
-        sh_off[tid] = offset[tid];
+    if (tid < 3) {
+        sh_c[tid] = cvec[tid];
     }
 
     const bool active = (i < n);
@@ -67,57 +70,48 @@ void non_assoc_gravity_kernel(
                 int j = tile_start + t;
                 if (j == i) continue;
 
-                double rx = xi - sh_x[t];
-                double ry = yi - sh_y[t];
-                double rz = zi - sh_z[t];
+                const double rx = xi - sh_x[t];
+                const double ry = yi - sh_y[t];
+                const double rz = zi - sh_z[t];
 
-                double r_sq_raw = rx * rx + ry * ry + rz * rz;
-                bool softened = (r_sq_raw < soft_sq);
-                double r_sq = softened ? soft_sq : r_sq_raw;
+                const double r_sq_raw = rx * rx + ry * ry + rz * rz;
+                const bool softened = (r_sq_raw < soft_sq);
+                const double r_sq = softened ? soft_sq : r_sq_raw;
+                const double inv_r_sq = 1.0 / r_sq;
 
-                double inv_r_sq = 1.0 / r_sq;
-                double scale = (g_mi * sh_m[t]) * inv_r_sq;
+                const double tension = g_mi * sh_m[t];
+                const double scale = tension * inv_r_sq;
+                const double gain = scaled_offset ? tension * inv_ell : 1.0;
 
-                // Symmetrized pair potential U_s = (|off + s| + |off - s|) / 2.
-                // grad U_s is odd in rel, so the force on j is exactly minus the force on i.
-                double vp[8];
-                double vm[8];
-                double norm_sq_p = 0.0;
-                double norm_sq_m = 0.0;
-                #pragma unroll
-                for (int a = 0; a < 8; ++a) {
-                    const double sa = scale * (
-                        sh_M[3 * a + 0] * rx +
-                        sh_M[3 * a + 1] * ry +
-                        sh_M[3 * a + 2] * rz
-                    );
-                    vp[a] = sh_off[a] + sa;
-                    vm[a] = sh_off[a] - sa;
-                    norm_sq_p += vp[a] * vp[a];
-                    norm_sq_m += vm[a] * vm[a];
-                }
+                // Symmetrised pair potential U_s = (|o + s| + |o - s|) / 2 with
+                // s = scale * M rel. Only 3-vectors are needed:
+                //   |o +- s|^2 = gain^2 |o|^2 +- 2 gain scale (c . rel) + scale^2 rel^T K rel
+                //   M^T (o +- s) = gain c +- scale K rel
+                const double kx = sh_K[0] * rx + sh_K[1] * ry + sh_K[2] * rz;
+                const double ky = sh_K[3] * rx + sh_K[4] * ry + sh_K[5] * rz;
+                const double kz = sh_K[6] * rx + sh_K[7] * ry + sh_K[8] * rz;
+                const double c_dot_r = sh_c[0] * rx + sh_c[1] * ry + sh_c[2] * rz;
+                const double r_k_r = rx * kx + ry * ky + rz * kz;
 
-                const bool ok_p = (norm_sq_p >= 1e-60);
-                const bool ok_m = (norm_sq_m >= 1e-60);
-                const double inv_lp = ok_p ? rsqrt(norm_sq_p) : 0.0;
-                const double inv_lm = ok_m ? rsqrt(norm_sq_m) : 0.0;
+                const double base = gain * gain * offset_sq + scale * scale * r_k_r;
+                const double cross = 2.0 * gain * scale * c_dot_r;
+                const double l2_p = fmax(base + cross, 0.0);
+                const double l2_m = fmax(base - cross, 0.0);
+
+                const bool ok_p = (l2_p >= 1e-60);
+                const bool ok_m = (l2_m >= 1e-60);
+                const double inv_lp = ok_p ? rsqrt(l2_p) : 0.0;
+                const double inv_lm = ok_m ? rsqrt(l2_m) : 0.0;
                 if (j > i) {
-                    local_pot -= 0.5 * (norm_sq_p * inv_lp + norm_sq_m * inv_lm);
+                    local_pot -= 0.5 * (l2_p * inv_lp + l2_m * inv_lm);
                 }
 
-                double mxp = 0.0, myp = 0.0, mzp = 0.0;
-                double mxm = 0.0, mym = 0.0, mzm = 0.0;
-                #pragma unroll
-                for (int a = 0; a < 8; ++a) {
-                    const double vpa = vp[a];
-                    const double vma = vm[a];
-                    mxp += sh_M[3 * a + 0] * vpa;
-                    myp += sh_M[3 * a + 1] * vpa;
-                    mzp += sh_M[3 * a + 2] * vpa;
-                    mxm += sh_M[3 * a + 0] * vma;
-                    mym += sh_M[3 * a + 1] * vma;
-                    mzm += sh_M[3 * a + 2] * vma;
-                }
+                const double mxp = gain * sh_c[0] + scale * kx;
+                const double myp = gain * sh_c[1] + scale * ky;
+                const double mzp = gain * sh_c[2] + scale * kz;
+                const double mxm = gain * sh_c[0] - scale * kx;
+                const double mym = gain * sh_c[1] - scale * ky;
+                const double mzm = gain * sh_c[2] - scale * kz;
 
                 double radial_p = 0.0;
                 double radial_m = 0.0;
@@ -167,10 +161,11 @@ class CudaNonAssociativeGravityLaw(NonAssociativeGravityLaw):
         calibrate_isotropy: bool = True,
         block_size: int = 128,
         fallback_to_cpu: bool = True,
+        offset_length_scale: float | None = None,
     ) -> None:
         if not 32 <= int(block_size) <= 1024:
             raise ValueError(
-                "block_size must be between 32 and 1024 (the kernel stages 24 matrix entries "
+                "block_size must be between 32 and 1024 (the kernel stages 12 matrix entries "
                 "through shared memory using the first threads of each block)."
             )
         super().__init__(
@@ -179,25 +174,42 @@ class CudaNonAssociativeGravityLaw(NonAssociativeGravityLaw):
             u_state=u_state,
             q_state=q_state,
             calibrate_isotropy=calibrate_isotropy,
+            offset_length_scale=offset_length_scale,
         )
         self.block_size = int(block_size)
-        self.shared_mem_bytes = (4 * self.block_size + 32) * 8
+        self.shared_mem_bytes = (4 * self.block_size + 12) * 8
         self.use_cuda = cuda_available()
-
         if not self.use_cuda:
             if not fallback_to_cpu:
                 raise RuntimeError("CUDA GPU or CuPy is not available.")
             self._kernel = None
-            self._d_map = None
-            self._d_offset = None
+            self._d_gram = None
+            self._d_offset_proj = None
             return
 
         self._kernel = cp.RawKernel(_PAIRWISE_KERNEL_SRC, "non_assoc_gravity_kernel")
-        self._d_map = cp.asarray(
-            np.ascontiguousarray(self._spatial_map, dtype=np.float64)
+        self._d_gram = cp.asarray(np.ascontiguousarray(self._gram, dtype=np.float64))
+        self._d_offset_proj = cp.asarray(
+            np.ascontiguousarray(self._offset_proj, dtype=np.float64)
         )
-        self._d_offset = cp.asarray(
-            np.ascontiguousarray(self._offset, dtype=np.float64)
+
+    def kernel_args(self, d_pos, d_mass, n: int, d_acc, d_pot) -> tuple:
+        """Argument tuple for ``non_assoc_gravity_kernel`` (shared by every launcher)."""
+        ell = self.offset_length_scale
+        scaled = ell is not None
+        return (
+            d_pos,
+            d_mass,
+            self._d_gram,
+            self._d_offset_proj,
+            np.float64(self._offset_sq),
+            np.int32(1 if scaled else 0),
+            np.float64(1.0 / ell if ell is not None else 0.0),
+            np.int32(n),
+            np.float64(self.gravitational_constant * self.norm_scale),
+            np.float64(self.softening_sq),
+            d_acc,
+            d_pot,
         )
 
     def all_pairs_accelerations_and_potential(
@@ -216,24 +228,12 @@ class CudaNonAssociativeGravityLaw(NonAssociativeGravityLaw):
         d_mass = cp.asarray(np.ascontiguousarray(masses, dtype=np.float64))
         d_acc = cp.empty((n, 3), dtype=cp.float64)
         d_pot = cp.empty((n,), dtype=cp.float64)
-
         grid = (n + self.block_size - 1) // self.block_size
-        g_scaled = float(self.gravitational_constant * self.norm_scale)
-
+        assert self._kernel is not None
         self._kernel(
             (grid,),
             (self.block_size,),
-            (
-                d_pos,
-                d_mass,
-                self._d_map,
-                self._d_offset,
-                np.int32(n),
-                np.float64(g_scaled),
-                np.float64(self.softening_sq),
-                d_acc,
-                d_pot,
-            ),
+            self.kernel_args(d_pos, d_mass, n, d_acc, d_pot),
             shared_mem=self.shared_mem_bytes,
         )
         return cp.asnumpy(d_acc), float(cp.sum(d_pot).item())

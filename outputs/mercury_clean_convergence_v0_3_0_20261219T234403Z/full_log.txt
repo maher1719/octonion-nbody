@@ -1,0 +1,111 @@
+==============================================================================
+INITIAL FORCE-LAW VALIDATION
+==============================================================================
+Bodies: Sun, Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune
+Maximum bodywise relative acceleration mismatch: 8.714913086763e-16
+RMS bodywise relative acceleration mismatch: 4.142966584317e-16
+Minimum pair separation: 4.629993587393e-01 AU
+
+==============================================================================
+ONE-YEAR CPU / CUDA TRAJECTORY PARITY
+==============================================================================
+CUDA backend: CUDA
+CPU elapsed seconds: 1.133
+CUDA/fallback elapsed seconds: 0.823
+Sun        max=3.253312e-19 AU RMS=1.033910e-19 AU
+Mercury    max=2.895460e-13 AU RMS=1.281182e-13 AU
+Venus      max=2.527596e-14 AU RMS=1.478559e-14 AU
+Earth      max=5.027227e-15 AU RMS=1.691550e-15 AU
+Mars       max=4.242179e-15 AU RMS=1.784735e-15 AU
+Jupiter    max=2.220446e-16 AU RMS=4.210895e-17 AU
+Saturn     max=0.000000e+00 AU RMS=0.000000e+00 AU
+Uranus     max=0.000000e+00 AU RMS=0.000000e+00 AU
+Neptune    max=0.000000e+00 AU RMS=0.000000e+00 AU
+
+==============================================================================
+THREE-LEVEL FULL SOLAR SYSTEM CONVERGENCE
+==============================================================================
+
+------------------------------------------------------------------------------
+RUN 1/3: dt = 0.00010000 years
+------------------------------------------------------------------------------
+Epoch: 2026-12-19
+JD: 2461393.5
+Duration: 100.0 years
+dt: 0.00010000 years
+Expected integration steps: 1,000,000
+Record interval: 10
+Actual recording cadence: 0.001000000 years
+Expected snapshots: 100,001
+Actual backend: CUDA
+
+RESULT FOR dt = 0.00010000
+Backend: CUDA
+Steps: 1,000,000
+Snapshots: 100,001
+Perihelia: 415
+Period: 87.968069368 days
+Precession: -523.963442200 arcsec/century
+Perihelion fit RMS: 7.984178 arcsec
+Energy relative band: 3.845240500076e-09
+Elapsed: 60.22 seconds
+
+------------------------------------------------------------------------------
+RUN 2/3: dt = 0.00005000 years
+------------------------------------------------------------------------------
+Epoch: 2026-12-19
+JD: 2461393.5
+Duration: 100.0 years
+dt: 0.00005000 years
+Expected integration steps: 2,000,000
+Record interval: 20
+Actual recording cadence: 0.001000000 years
+Expected snapshots: 100,001
+Actual backend: CUDA
+
+RESULT FOR dt = 0.00005000
+Backend: CUDA
+Steps: 2,000,000
+Snapshots: 100,001
+Perihelia: 415
+Period: 87.968073142 days
+Precession: +262.849601154 arcsec/century
+Perihelion fit RMS: 7.981300 arcsec
+Energy relative band: 9.613524499674e-10
+Elapsed: 106.94 seconds
+
+------------------------------------------------------------------------------
+RUN 3/3: dt = 0.00002500 years
+------------------------------------------------------------------------------
+Epoch: 2026-12-19
+JD: 2461393.5
+Duration: 100.0 years
+dt: 0.00002500 years
+Expected integration steps: 4,000,000
+Record interval: 40
+Actual recording cadence: 0.001000000 years
+Expected snapshots: 100,001
+Actual backend: CUDA
+
+RESULT FOR dt = 0.00002500
+Backend: CUDA
+Steps: 4,000,000
+Snapshots: 100,001
+Perihelia: 415
+Period: 87.968074085 days
+Precession: +459.555920792 arcsec/century
+Perihelion fit RMS: 7.980775 arcsec
+Energy relative band: 2.404992875042e-10
+Elapsed: 214.62 seconds
+
+==============================================================================
+CONVERGENCE ANALYSIS
+==============================================================================
+R(dt=0.0001)   = -523.963442200
+R(dt=0.00005)  = +262.849601154
+R(dt=0.000025) = +459.555920792
+Observed convergence order: 1.99997757
+Richardson estimate (0.0001 / 0.00005): +525.120615606
+Richardson estimate (0.00005 / 0.000025): +525.124694004
+Richardson estimate difference: +0.004078398
+Reference Newtonian planetary value: approximately +532 arcsec/century (reference is approximate).

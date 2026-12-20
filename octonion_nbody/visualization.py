@@ -20,11 +20,13 @@ class SimulationVisualizer:
         subtitle = "With Intruder Flyby" if has_intruder else "Isolated System"
         fig.suptitle(f"UOIT Non-Associative Gravity — {subtitle}", fontsize=15, fontweight="bold")
 
-        use_relative = center_body is not None and center_body in result.trajectories
+        relative_center = (
+            center_body if center_body is not None and center_body in result.trajectories else None
+        )
         for body in result.bodies:
             traj = (
-                result.relative_trajectory(body.name, center_body)
-                if use_relative
+                result.relative_trajectory(body.name, relative_center)
+                if relative_center is not None
                 else result.trajectories[body.name]
             )
             if np.min(np.linalg.norm(traj[:, :2], axis=1)) <= inner_radius_au:
@@ -38,7 +40,7 @@ class SimulationVisualizer:
                     label=body.name,
                 )
 
-        frame_label = f"{center_body}-Centered" if use_relative else "Inertial"
+        frame_label = f"{center_body}-Centered" if relative_center is not None else "Inertial"
         axs[0].set_title(f"Inner System ({frame_label})")
         axs[0].set_xlabel("X (AU)")
         axs[0].set_ylabel("Y (AU)")
