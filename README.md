@@ -32,6 +32,7 @@ octonion_nbody/
 ├── force_law.py       # NonAssociativeGravityLaw (row-tiled NumPy + exact operator)
 ├── presets.py         # build_solar_system, make_rogue_star
 ├── simulator.py       # NBodySimulator (CPU Velocity Verlet)
+|── vacuum/py          # AlgebraicVacuum for custom paramters u, q 
 ├── video.py           # SimulationVideoExporter (2D/3D MP4 via Matplotlib + FFmpeg)
 └── visualization.py   # SimulationVisualizer (2D/3D Matplotlib + Plotly)
 test/
@@ -60,7 +61,7 @@ pytest
 ```
 
 
-Quick Start
+## Quick Start
 
 
 1. Build a custom system in Python
@@ -260,7 +261,8 @@ Observed convergence order across the three levels is **`1.99997757`**, the two 
 - **Strong observational bounds on `EPS_OCT`:** Nonzero octonionic vacuum components (`e4..e7`) break $SO(3)$ isotropy and produce Stark-like precession and angular-momentum drift (for example, `+1.9115 deg/orbit` at `EPS_OCT = 3.0e-6`), far above Solar System limits such as Mercury's `43 arcseconds` (`0.0119 deg`) per century.
 
 ## The paramters u and q
-Previously
+Previously in previous version, u and q (octonion expressions) paramters were tested, each change of elements yield different orbit for further reading and inspection [Different orbits plots: Resulted Orbit from different parameters](https://doi.org/10.6084/m9.figshare.33868075), [original codes: Jupyter notebook code and results](https://doi.org/10.6084/m9.figshare.33867997) and [preprint: Octonionic Associator Interactions: Exact Newtonian Limit on the Quaternionic Sector, a Closed Coupling Law, and Stable N-Body Dynamics](https://doi.org/10.6084/m9.figshare.33867982)
+
 
 
 ## AI Disclosure
