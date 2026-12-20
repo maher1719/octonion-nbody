@@ -206,19 +206,20 @@ exporter.export_3d_mp4("outputs/vacuum_rosette_3d.mp4", max_frames=300, trail_le
 
 Verified with `octonion-nbody` across zero, small, and large algebraic vacuum offsets:
 
-| Profile | `|offset|` | Singular values (anisotropy) | `U(rel)` vs `U(-rel)` rel diff | `|sum F| / max|F|` |
+| Profile | `\|offset\|` | Singular values (anisotropy) | `U(rel)` vs `U(-rel)` rel diff | `\|sum F\| / max\|F\|` |
 | :--- | :--- | :--- | :--- | :--- |
-| `default (offset=0)` | `0.000e+00` | `[0.89, 0.89, 0.89]` | `0.000e+00` | `8.378e-17` |
+| `default` (`offset=0`) | `0.000e+00` | `[0.89, 0.89, 0.89]` | `0.000e+00` | `8.378e-17` |
 | `small_offset` | `7.761e-06` | `[0.89, 0.89, 0.89]` | `0.000e+00` | `8.941e-17` |
 | `big_offset` | `1.454e+00` | `[1.7998, 1.0615, 1.0615]` | `0.000e+00` | `1.106e-16` |
 
 Two-body conservative check (`center = 1000`, `orbiter = 1`, `big_offset`, `2 yr`):
 
-| `dt` | Current `|dP|` | Current `dE p2p/|E|` | Symmetrized `|dP|` | Symmetrized `dE p2p/|E|` | Energy band shrink |
+| `dt` | Current `\|dP\|` | Current `dE p2p/\|E\|` | Symmetrized `\|dP\|` | Symmetrized `dE p2p/\|E\|` | Energy band shrink |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `2e-04` | `3.813e-12` | `3.114e-02` | `1.199e-12` | `3.114e-02` | — |
 | `1e-04` | `1.080e-12` | `7.891e-03` | `3.063e-12` | `7.891e-03` | `3.946x` |
 | `5e-05` | `2.889e-12` | `2.000e-03` | `4.466e-12` | `2.000e-03` | `3.946x` |
+
 
 Even at `|offset| = 1.454` (axisymmetric prolate anisotropy `[1.7998, 1.0615, 1.0615]`), parity `U(rel) == U(-rel)` holds to `0.000e+00`, Newton's third law holds to `~1e-16`, total momentum drift stays at `~1e-12`, and halving `dt` cuts peak-to-peak energy oscillation by `3.946x` (matching second-order symplectic Velocity Verlet scaling).
 
