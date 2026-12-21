@@ -174,7 +174,6 @@ Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
 
 In the softened close-pair stress test (r < 1e-5 AU), pair potential energy scales near 1e10, so the 1.526e-05 absolute difference corresponds to ~1.5e-15 relative floating-point reduction difference between row-tiled CPU accumulation and block-tiled GPU accumulation.
 
-markdown
 ## New Additions (Custom Vacuum, Unified Scenarios & CI)
 
 - **User-defined `(u, q)` algebraic vacuum (`octonion_nbody/vacuum.py`):** Construct immutable 8-component `OctonionState` objects (`from_quaternionic`, `from_split`, `random`, `normalized`, `with_octonionic_perturbation`) and pair them inside `AlgebraicVacuum` (`quaternionic_default`, `weak_octonionic`, `from_json`, `to_json`). Pass `vacuum=...` directly to `SimulationConfig` on both `NBodySimulator` and `CudaNBodySimulator`.
