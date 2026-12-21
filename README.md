@@ -149,8 +149,11 @@ Measured locally in IEEE 754 float64 comparing NBodySimulator (CPU) against devi
 Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
 
 ## Quick Explination
- The vectors u,q are octonions expressions where the position of the real value in the vector indicate the element index, on octonion assciator the quaternions (e0 to e3) will be zeros since quaternions are associatives. The result of elements e5,e6,e7 are mapped to x,y,z positions in the 3D space.
- The 'tension' in the code is the amount to gravity force between two objects and it is hardcoded to match universal gravity to make realisitic simulation. It is pluggable value but planned in future versions to make as default value and also custom values to test different paramters.
+
+The vectors u and q are octonion expressions where each real entry's position gives its basis index (e0 through e7). In the octonion associator [E, u, q], the quaternionic components (e0 to e3) vanish because quaternions are associative, while the resulting e5, e6, and e7 components map directly to the (x, y, z) positions in 3D space (leaving e4 as the remaining Cayley–Dickson channel).
+In the code, tension sets the gravitational coupling strength between two bodies. It is currently hardcoded to match universal gravity (G = 4π² AU³ yr⁻² M_sun⁻¹) for realistic Solar System simulations, and is designed as a pluggable value—planned in future versions to keep universal gravity as the default while allowing custom values for parameter testing.
+
+
 
 ### Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
 
