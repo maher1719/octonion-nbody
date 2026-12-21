@@ -16,7 +16,7 @@
 
 # octonion_nbody
 
-Composable N-body gravity simulation engine driven by the norm of an octonionic associator \([E, u, q]\), backed by `HolographicMultiplier` and integrated with second-order symplectic Velocity Verlet on CPU (row-tiled NumPy) or GPU (shared-memory tiled CUDA via CuPy).
+Composable N-body gravity simulation engine driven by the norm of an octonionic associator \([E, u, q]\), backed by `HolographicMultiplier` and integrated with second-order symplectic Velocity Verlet on CPU (row-tiled NumPy) or GPU (shared-memory tiled CUDA via CuPy). The vectors u,q are octonions expressions where the position of the real value in the vector indicate the element index, on octonion assciator the quaternions (e0 to e3) will be zeros since quaternions are associatives. The result of elements e5,e6,e7 are mapped to x,y,z positions in the 3D space.
 
 ## Features
 
@@ -39,7 +39,7 @@ octonion_nbody/
 ├── force_law.py       # NonAssociativeGravityLaw (row-tiled NumPy + exact operator)
 ├── presets.py         # build_solar_system, make_rogue_star
 ├── simulator.py       # NBodySimulator (CPU Velocity Verlet)
-|── vacuum/py          # AlgebraicVacuum for custom paramters u, q 
+|── vacuum.py          # AlgebraicVacuum for custom paramters u, q 
 ├── video.py           # SimulationVideoExporter (2D/3D MP4 via Matplotlib + FFmpeg)
 └── visualization.py   # SimulationVisualizer (2D/3D Matplotlib + Plotly)
 test/
