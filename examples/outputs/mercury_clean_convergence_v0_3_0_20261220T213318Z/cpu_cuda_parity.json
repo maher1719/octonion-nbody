@@ -1,0 +1,50 @@
+{
+  "backend": "CUDA",
+  "body_position_errors": {
+    "Sun": {
+      "max_position_difference_au": 1.3552527156068805e-20,
+      "rms_position_difference_au": 3.147749237122177e-21,
+      "final_position_difference_au": 1.3552527156068805e-20
+    },
+    "Mercury": {
+      "max_position_difference_au": 4.779506947735594e-14,
+      "rms_position_difference_au": 1.688428271967354e-14,
+      "final_position_difference_au": 4.779506947735594e-14
+    },
+    "Venus": {
+      "max_position_difference_au": 4.650677066285816e-14,
+      "rms_position_difference_au": 2.4954144240779037e-14,
+      "final_position_difference_au": 3.871795355951643e-14
+    },
+    "Earth": {
+      "max_position_difference_au": 1.7328728572899383e-14,
+      "rms_position_difference_au": 8.484608413773569e-15,
+      "final_position_difference_au": 1.652912837608858e-14
+    },
+    "Mars": {
+      "max_position_difference_au": 2.198304668706422e-15,
+      "rms_position_difference_au": 9.03859449750341e-16,
+      "final_position_difference_au": 2.047338255141143e-15
+    },
+    "Jupiter": {
+      "max_position_difference_au": 4.449557262054371e-16,
+      "rms_position_difference_au": 4.3086699919807535e-16,
+      "final_position_difference_au": 2.237726045655905e-16
+    },
+    "Saturn": {
+      "max_position_difference_au": 0.0,
+      "rms_position_difference_au": 0.0,
+      "final_position_difference_au": 0.0
+    },
+    "Uranus": {
+      "max_position_difference_au": 0.0,
+      "rms_position_difference_au": 0.0,
+      "final_position_difference_au": 0.0
+    },
+    "Neptune": {
+      "max_position_difference_au": 0.0,
+      "rms_position_difference_au": 0.0,
+      "final_position_difference_au": 0.0
+    }
+  }
+}
