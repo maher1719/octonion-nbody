@@ -42,8 +42,12 @@ octonion_nbody/
 |── vacuum.py          # AlgebraicVacuum for custom paramters u, q 
 ├── video.py           # SimulationVideoExporter (2D/3D MP4 via Matplotlib + FFmpeg)
 └── visualization.py   # SimulationVisualizer (2D/3D Matplotlib + Plotly)
-test/
-└── test_octonion_nbody.py
+tests/
+├── test_cuda_simulator.py
+├── test_custome_u_q.py
+├── test_full_correctness.py
+├── test_octonion_nbody.py
+└── test_scenarios.py
 ```
 
 
