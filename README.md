@@ -16,7 +16,7 @@
 
 # octonion_nbody
 
-Composable N-body gravity simulation engine driven by the norm of an octonionic associator \([E, u, q]\), backed by `HolographicMultiplier` and integrated with second-order symplectic Velocity Verlet on CPU (row-tiled NumPy) or GPU (shared-memory tiled CUDA via CuPy). The vectors u,q are octonions expressions where the position of the real value in the vector indicate the element index, on octonion assciator the quaternions (e0 to e3) will be zeros since quaternions are associatives. The result of elements e5,e6,e7 are mapped to x,y,z positions in the 3D space.
+Composable N-body gravity simulation engine driven by the norm of an octonionic associator \([E, u, q]\), backed by `HolographicMultiplier` and integrated with second-order symplectic Velocity Verlet on CPU (row-tiled NumPy) or GPU (shared-memory tiled CUDA via CuPy).
 
 ## Features
 
@@ -148,6 +148,9 @@ Measured locally in IEEE 754 float64 comparing NBodySimulator (CPU) against devi
 
 Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
 
+## Quick Explination
+ The vectors u,q are octonions expressions where the position of the real value in the vector indicate the element index, on octonion assciator the quaternions (e0 to e3) will be zeros since quaternions are associatives. The result of elements e5,e6,e7 are mapped to x,y,z positions in the 3D space.
+ The 'tension' in the code is the amount to gravity force between two objects and it is hardcoded to match universal gravity to make realisitic simulation. It is pluggable value but planned in future versions to make as default value and also custom values to test different paramters.
 
 ### Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
 
@@ -159,7 +162,7 @@ Multi-scenario parity & speed (inv_r_sq + rsqrt shared-memory kernel)
 | Non-zero Offset (N = 64) | `1.355e-20` | `4.547e-13` | `2.319` | `0.330` | `7.03x` |
 | Medium Cluster (N = 500) | `6.776e-21` | `4.547e-13` | `147.644` | `3.564` | `41.43x` |
 
-### Larger-N cluster scaling (step throughput, inv_r_sq + rsqrt shared-memory kernel)
+### Larger-N cluster scaling (step throughput, inv_r_sq + rsqrt shared-memory kernel, v0.2.x)
 
 | Bodies (N) | CPU (ms/step) | GPU (ms/step) | Speedup |
 | ---: | ---: | ---: | ---: |
