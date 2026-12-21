@@ -8,6 +8,7 @@ except ImportError:  # pragma: no cover - optional dependency
     cp = None
 
 _PAIRWISE_KERNEL_SRC = r"""
+#define GRAM_CANCELLATION_RTOL 1.0e-8
 extern "C" __global__
 void non_assoc_gravity_kernel(
     const double* __restrict__ pos,
@@ -21,7 +22,8 @@ void non_assoc_gravity_kernel(
     const double G_scaled,
     const double soft_sq,
     double* __restrict__ acc,
-    double* __restrict__ pot_out
+    double* __restrict__ pot_out,
+    int* __restrict__ fallback_flag
 ) {
     extern __shared__ double smem[];
     const int B = blockDim.x;
@@ -93,10 +95,21 @@ void non_assoc_gravity_kernel(
                 const double c_dot_r = sh_c[0] * rx + sh_c[1] * ry + sh_c[2] * rz;
                 const double r_k_r = rx * kx + ry * ky + rz * kz;
 
-                const double base = gain * gain * offset_sq + scale * scale * r_k_r;
+                const double offset_term = gain * gain * offset_sq;
+                const double spatial_term = scale * scale * r_k_r;
+                const double base = offset_term + spatial_term;
                 const double cross = 2.0 * gain * scale * c_dot_r;
-                const double l2_p = fmax(base + cross, 0.0);
-                const double l2_m = fmax(base - cross, 0.0);
+                const double l2_p_raw = base + cross;
+                const double l2_m_raw = base - cross;
+                const double cancellation_scale =
+                    fabs(offset_term) + fabs(cross) + fabs(spatial_term);
+                if (cancellation_scale > 0.0 &&
+                    (l2_p_raw <= GRAM_CANCELLATION_RTOL * cancellation_scale ||
+                     l2_m_raw <= GRAM_CANCELLATION_RTOL * cancellation_scale)) {
+                    atomicExch(fallback_flag, 1);
+                }
+                const double l2_p = fmax(l2_p_raw, 0.0);
+                const double l2_m = fmax(l2_m_raw, 0.0);
 
                 const bool ok_p = (l2_p >= 1e-60);
                 const bool ok_m = (l2_m >= 1e-60);
@@ -193,7 +206,7 @@ class CudaNonAssociativeGravityLaw(NonAssociativeGravityLaw):
             np.ascontiguousarray(self._offset_proj, dtype=np.float64)
         )
 
-    def kernel_args(self, d_pos, d_mass, n: int, d_acc, d_pot) -> tuple:
+    def kernel_args(self, d_pos, d_mass, n: int, d_acc, d_pot, d_fallback=None) -> tuple:
         """Argument tuple for ``non_assoc_gravity_kernel`` (shared by every launcher)."""
         ell = self.offset_length_scale
         scaled = ell is not None
@@ -210,6 +223,7 @@ class CudaNonAssociativeGravityLaw(NonAssociativeGravityLaw):
             np.float64(self.softening_sq),
             d_acc,
             d_pot,
+            d_fallback,
         )
 
     def all_pairs_accelerations_and_potential(
@@ -228,12 +242,20 @@ class CudaNonAssociativeGravityLaw(NonAssociativeGravityLaw):
         d_mass = cp.asarray(np.ascontiguousarray(masses, dtype=np.float64))
         d_acc = cp.empty((n, 3), dtype=cp.float64)
         d_pot = cp.empty((n,), dtype=cp.float64)
+        d_fallback = cp.zeros((1,), dtype=cp.int32)
         grid = (n + self.block_size - 1) // self.block_size
         assert self._kernel is not None
         self._kernel(
             (grid,),
             (self.block_size,),
-            self.kernel_args(d_pos, d_mass, n, d_acc, d_pot),
+            self.kernel_args(d_pos, d_mass, n, d_acc, d_pot, d_fallback),
             shared_mem=self.shared_mem_bytes,
         )
+        if int(cp.asnumpy(d_fallback)[0]) != 0:
+            # The GPU only detects ill-conditioned pairs.  The CPU recomputes the
+            # complete system, using Decimal for those pairs and the Gram fast path
+            # for all remaining pairs.
+            return super().all_pairs_accelerations_and_potential(
+                positions, masses, chunk_size=chunk_size
+            )
         return cp.asnumpy(d_acc), float(cp.sum(d_pot).item())

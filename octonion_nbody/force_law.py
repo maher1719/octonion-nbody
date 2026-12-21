@@ -1,6 +1,12 @@
+from decimal import Decimal, localcontext
+
 import numpy as np
 
 from .algebra import OctonionAlgebra
+
+
+GRAM_CANCELLATION_RTOL = 1.0e-8
+DECIMAL_FALLBACK_PRECISION = 80
 
 
 class NonAssociativeGravityLaw:
@@ -123,6 +129,85 @@ class NonAssociativeGravityLaw:
             return 1.0
         return tension / self.offset_length_scale
 
+    def _pair_leakage_and_gradient_decimal(
+        self, rel: np.ndarray, mass_i: float, mass_j: float
+    ) -> tuple[float, np.ndarray]:
+        """Evaluate one pair in Decimal when float64 cancellation is severe.
+
+        Decimal.from_float preserves the exact binary64 inputs defining the model;
+        the subsequent pair evaluation is performed at 80 decimal digits.
+        """
+        with localcontext() as context:
+            context.prec = DECIMAL_FALLBACK_PRECISION
+            D = Decimal.from_float
+
+            rel_d = [D(float(value)) for value in rel]
+            map_d = [
+                [D(float(self._spatial_map[k, j])) for j in range(3)]
+                for k in range(8)
+            ]
+            offset_d = [D(float(value)) for value in self._offset]
+
+            r_sq_raw = sum(value * value for value in rel_d)
+            softened = r_sq_raw < D(float(self.softening_sq))
+            r_sq = D(float(self.softening_sq)) if softened else r_sq_raw
+
+            tension = (
+                D(float(self.gravitational_constant))
+                * D(float(mass_i))
+                * D(float(mass_j))
+                * D(float(self.norm_scale))
+            )
+            scale = tension / r_sq
+            if self.offset_length_scale is None:
+                gain = D(1)
+            else:
+                gain = tension / D(float(self.offset_length_scale))
+
+            shift = [
+                scale * sum(map_d[k][j] * rel_d[j] for j in range(3))
+                for k in range(8)
+            ]
+            offset = [gain * value for value in offset_d]
+
+            leakage = D(0)
+            gradient = [D(0), D(0), D(0)]
+            zero_norm = Decimal("1e-30")
+
+            for sign in (1, -1):
+                vec = [offset[k] + sign * shift[k] for k in range(8)]
+                norm_sq = sum(value * value for value in vec)
+                norm = norm_sq.sqrt()
+                leakage += norm / D(2)
+
+                if norm < zero_norm:
+                    continue
+
+                mapped = [
+                    sum(map_d[k][j] * vec[k] for k in range(8))
+                    for j in range(3)
+                ]
+                if softened:
+                    part = [scale * value / norm for value in mapped]
+                else:
+                    radial_proj = sum(
+                        rel_d[j] * mapped[j] for j in range(3)
+                    )
+                    radial_factor = D(2) * radial_proj / r_sq
+                    part = [
+                        (scale / norm)
+                        * (mapped[j] - radial_factor * rel_d[j])
+                        for j in range(3)
+                    ]
+
+                for j in range(3):
+                    gradient[j] += D(sign) * part[j] / D(2)
+
+            return (
+                float(leakage),
+                np.asarray([float(value) for value in gradient], dtype=float),
+            )
+
     def pair_leakage_and_gradient(
         self, rel: np.ndarray, mass_i: float, mass_j: float
     ) -> tuple[float, np.ndarray]:
@@ -140,6 +225,18 @@ class NonAssociativeGravityLaw:
         scale = tension / r_sq
         shift = scale * (self._spatial_map @ rel)
         offset = self._offset * self._offset_gain(tension)
+
+        # Detect cancellation in the original 8D residual before trusting its
+        # float64 norm or mapped gradient.  Re-evaluate the complete pair in Decimal.
+        offset_shift_scale = float(np.dot(offset, offset) + np.dot(shift, shift))
+        if offset_shift_scale > 0.0:
+            for sign in (1.0, -1.0):
+                vec = offset + sign * shift
+                residual_sq = float(np.dot(vec, vec))
+                if residual_sq <= GRAM_CANCELLATION_RTOL * offset_shift_scale:
+                    return self._pair_leakage_and_gradient_decimal(
+                        rel, mass_i, mass_j
+                    )
 
         leakage = 0.0
         grad = np.zeros(3, dtype=float)
@@ -196,16 +293,33 @@ class NonAssociativeGravityLaw:
             gain = self._offset_gain(tension)
 
             gram_rel = rel @ gram  # (K is symmetric)
+            offset_term = gain * gain * o_sq
             cross = 2.0 * gain * scale * (rel @ cvec)
-            base = gain * gain * o_sq + scale * scale * np.einsum("ijk,ijk->ij", rel, gram_rel)
+            spatial_term = scale * scale * np.einsum(
+                "ijk,ijk->ij", rel, gram_rel
+            )
+            base = offset_term + spatial_term
+            cancellation_scale = (
+                np.abs(offset_term) + np.abs(cross) + np.abs(spatial_term)
+            )
+            gram_l2_plus = base + cross
+            gram_l2_minus = base - cross
+            fallback_pair_mask = (~diag_mask) & (cancellation_scale > 0.0) & (
+                (gram_l2_plus <= GRAM_CANCELLATION_RTOL * cancellation_scale)
+                | (gram_l2_minus <= GRAM_CANCELLATION_RTOL * cancellation_scale)
+            )
 
             pair_forces = np.zeros_like(rel)
             pair_potential = np.zeros_like(r_sq)
             for sign in (1.0, -1.0):
                 leakage = np.sqrt(np.maximum(base + sign * cross, 0.0))
-                pair_potential += 0.5 * leakage
+                pair_potential += 0.5 * np.where(
+                    fallback_pair_mask, 0.0, leakage
+                )
 
-                zero_mask = diag_mask | (leakage < 1e-30)
+                zero_mask = (
+                    diag_mask | fallback_pair_mask | (leakage < 1e-30)
+                )
                 safe_leakage = np.where(zero_mask, 1.0, leakage)
                 coeff = np.where(zero_mask, 0.0, scale / safe_leakage)
 
@@ -217,6 +331,16 @@ class NonAssociativeGravityLaw:
                 pair_forces += (0.5 * sign) * coeff[:, :, None] * (
                     mapped - radial_term[:, :, None] * rel
                 )
+
+            # Replace both signed contributions together.  This avoids first
+            # forming large float64 forces and then subtracting them.
+            for local_i, j in zip(*np.nonzero(fallback_pair_mask)):
+                global_i = row_start + int(local_i)
+                leakage_hp, gradient_hp = self._pair_leakage_and_gradient_decimal(
+                    rel[local_i, j], masses[global_i], masses[j]
+                )
+                pair_potential[local_i, j] = leakage_hp
+                pair_forces[local_i, j] = gradient_hp
 
             upper_mask = col_indices[None, :] > row_indices
             potential -= float(np.sum(pair_potential[upper_mask]))
