@@ -68,7 +68,7 @@ pip install -e ".[dev,cuda12]"   # CUDA 12 drivers (alias: .[cuda])
 pip install -e ".[dev,cuda13]"   # CUDA 13 drivers
 
 # Run tests
-pytest
+python3 -m pytest
 ```
 
 
