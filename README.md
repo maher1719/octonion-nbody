@@ -181,7 +181,8 @@ version 0.2.x
 | `5000` | `9186.829` | `56.779` | `161.80x` |
 
 
-0.5.x enhancement in CPU speed
+Version 0.5.x enhancement in CPU speed
+
 | Bodies (N) | CPU (ms/step) | GPU (ms/step) | Speedup |
 | ---: | ---: | ---: | ---: |
 | `200` | `4.220` | `1.052` | `4.01x` |
