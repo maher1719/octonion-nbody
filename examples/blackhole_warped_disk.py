@@ -134,7 +134,7 @@ def main() -> None:
         years=0.40,
         dt=2.0e-6,
         record_interval=50,
-        softening_length_au=0.5,
+        softening_length=0.5,
         vacuum=vac_octonionic,
     )
 
