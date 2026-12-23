@@ -11,6 +11,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-maher1719%2Foctonion--nbody-black?logo=github)](https://github.com/maher1719/octonion-nbody)
 [![PyPI version](https://img.shields.io/pypi/v/octonion-nbody.svg)](https://pypi.org/project/octonion-nbody/)
+[![DOI](https://zenodo.org/badge/github/1502695274.svg)](https://doi.org/10.5281/zenodo.25581007)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/maher1719/octonion-nbody)
 [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/maher1719/octonion-nbody?utm_source=readme&utm_medium=badge)
 
