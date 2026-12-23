@@ -205,6 +205,8 @@ bodies, cfg = load_scenario_json("scenarios/custom_vacuum_rosette.json")
 result = CudaNBodySimulator(bodies, cfg, fallback_to_cpu=True).run()
 
 # Or build (u, q) directly in Python
+# The default u,q are u= (1.0, 10.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0) 
+# q= (0.0, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0)
 vac = AlgebraicVacuum(
     u=OctonionState.from_split((0.5, 2.0, -0.3, 0.1), (1.0, 0.0, -0.5, 0.25), octonionic_scale=2.0e-6),
     q=OctonionState((0.0, 1.0, -0.4, 0.2, 0.0, 1.0e-6, 0.0, -1.0e-6)),
