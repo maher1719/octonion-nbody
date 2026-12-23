@@ -2,8 +2,8 @@
   <a href="https://github.com/maher1719/octonion-nbody/blob/main/examples/outputs/cropped.gif">
     <img src="https://raw.githubusercontent.com/maher1719/octonion-nbody/main/examples/outputs/cropped.gif" alt="Cropped octonion N-body demo" width="48%">
   </a>
-  <a href="https://github.com/maher1719/octonion-nbody/blob/main/examples/outputs/sgr_a_18_stars.gif">
-    <img src="https://raw.githubusercontent.com/maher1719/octonion-nbody/main/examples/outputs/sgr_a_18_stars.gif" alt="saggitaruis a 18 stars orbit" width="48%">
+  <a href="https://github.com/maher1719/octonion-nbody/blob/main/examples/outputs/sgr_a_18_stars_fast.gif">
+    <img src="https://raw.githubusercontent.com/maher1719/octonion-nbody/main/examples/outputs/sgr_a_18_stars_fast.gif" alt="saggitaruis a 18 stars orbit" width="48%">
   </a>
 </p>
 
