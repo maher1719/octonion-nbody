@@ -172,6 +172,7 @@ In the code, tension sets the gravitational coupling strength between two bodies
 ### Larger-N cluster scaling (step throughput, inv_r_sq + rsqrt shared-memory kernel, v0.2.x)
 
 All benchmarks done in i5 12450H , and nvidia RTX 2050
+
 version 0.2.x
 
 | Bodies (N) | CPU (ms/step) | GPU (ms/step) | Speedup |
