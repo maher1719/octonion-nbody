@@ -11,3 +11,4 @@ build/
 *.zip
 mercury_forensic*/
 *.mp4
+extended_examples.ipynb
