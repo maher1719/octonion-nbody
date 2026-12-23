@@ -18,7 +18,7 @@ class SimulationVisualizer:
         fig, axs = plt.subplots(1, 3, figsize=(24, 6))
         has_intruder = any(body.is_intruder for body in result.bodies)
         subtitle = "With Intruder Flyby" if has_intruder else "Isolated System"
-        fig.suptitle(f"UOIT Non-Associative Gravity — {subtitle}", fontsize=15, fontweight="bold")
+        fig.suptitle(f"Non-Associative Gravity — {subtitle}", fontsize=15, fontweight="bold")
 
         relative_center = (
             center_body if center_body is not None and center_body in result.trajectories else None
@@ -96,7 +96,7 @@ class SimulationVisualizer:
     @staticmethod
     def plot_3d_matplotlib(
         result: SimulationResult,
-        title: str = "UOIT Non-Associative Gravity — 3D View",
+        title: str = "Non-Associative Gravity — 3D View",
         elev: float = 25.0,
         azim: float = 35.0,
         save_path: str | None = None,
@@ -146,7 +146,7 @@ class SimulationVisualizer:
     @staticmethod
     def plot_3d_plotly(
         result: SimulationResult,
-        title: str = "UOIT Non-Associative Gravity — Interactive 3D",
+        title: str = "Non-Associative Gravity — Interactive 3D",
         save_html: str | None = None,
     ) -> go.Figure:
         fig = go.Figure()

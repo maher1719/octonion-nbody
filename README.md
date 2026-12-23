@@ -16,7 +16,7 @@
 
 # octonion_nbody
 
-Composable N-body gravity simulation engine driven by the norm of an octonionic associator \([E, u, q]\), backed by `HolographicMultiplier` and integrated with second-order symplectic Velocity Verlet on CPU (row-tiled NumPy) or GPU (shared-memory tiled CUDA via CuPy).
+Composable N-body gravity simulation engine (and Collisionless) driven by the norm of an octonionic associator \([E, u, q]\), backed by `HolographicMultiplier` and integrated with second-order symplectic Velocity Verlet on CPU (row-tiled NumPy) or GPU (shared-memory tiled CUDA via CuPy).
 
 ## Features
 

@@ -83,7 +83,7 @@ class SimulationVideoExporter:
         trail_length: int | None = 180,
         center_body: str | None = None,
         bounds_au: float | None = None,
-        title: str = "UOIT Non-Associative Gravity",
+        title: str = "Non-Associative Gravity",
     ) -> Path:
         """Render a 2D orbital animation MP4 (inertial or parent-centered)."""
         trajs = self._trajectories(center_body)
@@ -164,7 +164,7 @@ class SimulationVideoExporter:
         elev: float = 25.0,
         azim_start: float = 35.0,
         azim_spin_deg: float = 45.0,
-        title: str = "UOIT Non-Associative Gravity (3D)",
+        title: str = "Non-Associative Gravity (3D)",
     ) -> Path:
         """Render a 3D orbital animation MP4 with optional camera orbit."""
         trajs = self._trajectories(center_body)
