@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use octonion-nbody in research, benchmarks, or teaching, please cite it using this metadata."
 title: "octonion-nbody: Octonionic Non-Associative N-Body Gravity Testbed"
 type: software
-version: "0.5.3"
+version: "0.5.4"
 date-released: "2026-12-23"
 license: Apache-2.0
 repository-code: "https://github.com/maher1719/octonion-nbody"
