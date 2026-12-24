@@ -106,7 +106,9 @@ void non_assoc_gravity_kernel(
                 if (cancellation_scale > 0.0 &&
                     (l2_p_raw <= GRAM_CANCELLATION_RTOL * cancellation_scale ||
                      l2_m_raw <= GRAM_CANCELLATION_RTOL * cancellation_scale)) {
-                    atomicExch(fallback_flag, 1);
+                    if (fallback_flag != nullptr) {
+                        atomicExch(fallback_flag, 1);
+                    }
                 }
                 const double l2_p = fmax(l2_p_raw, 0.0);
                 const double l2_m = fmax(l2_m_raw, 0.0);

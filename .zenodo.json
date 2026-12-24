@@ -2,7 +2,7 @@
   "title": "octonion-nbody: Octonionic Non-Associative N-Body Gravity Testbed",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "publication_date": "2026-12-24",
   "description": "CPU (NumPy) and GPU (CUDA/CuPy) N-body simulator modeling pairwise interactions derived from an octonionic associator norm with Velocity Verlet integration, user-defined algebraic vacuums, unified JSON scenarios, and 100-year Solar System validation diagnostics.",
   "creators": [
