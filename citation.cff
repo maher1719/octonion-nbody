@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use octonion-nbody in research, benchmarks, or teaching, please cite it using this metadata."
+title: "octonion-nbody: Octonionic Non-Associative N-Body Gravity Testbed"
+type: software
+version: "0.5.5"
+date-released: "2026-12-23"
+license: Apache-2.0
+repository-code: "https://github.com/maher1719/octonion-nbody"
+url: "https://github.com/maher1719/octonion-nbody"
+abstract: >-
+  CPU (NumPy) and GPU (CUDA/CuPy) N-body simulator modeling pairwise interactions
+  derived from an octonionic associator norm with Velocity Verlet integration,
+  user-defined algebraic vacuums, unified JSON scenarios, and 100-year Solar System
+  validation diagnostics.
+keywords:
+  - octonions
+  - non-associative algebra
+  - n-body simulation
+  - celestial mechanics
+  - symplectic integrator
+  - symmetry breaking
+  - cuda
+  - python
+authors:
+  - family-names: "Ben Abdessalem"
+    given-names: "Maher"
+    orcid: "https://orcid.org/0000-0001-5948-9718"

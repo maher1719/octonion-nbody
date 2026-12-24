@@ -1,0 +1,14 @@
+.space/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+*.png
+*.html
+*.patch
+*.zip
+mercury_forensic*/
+*.mp4
+extended_examples.ipynb

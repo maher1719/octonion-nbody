@@ -1,0 +1,270 @@
+{
+  "experiment": "octonion_nbody_mercury_clean_convergence",
+  "run_id_utc": "20261219T223513Z",
+  "epoch_label": "2026-12-19",
+  "epoch_julian_date": 2461393.5,
+  "duration_years": 100.0,
+  "snapshot_cadence_years": 0.001,
+  "gravitational_constant": 39.47841760435743,
+  "softening_length_au": 1e-05,
+  "eps_oct": 0.0,
+  "vacuum": "quaternionic_default",
+  "initial_force_equivalence": {
+    "max_bodywise_relative_mismatch": 8.714913086762851e-16,
+    "rms_bodywise_relative_mismatch": 4.1429665843168497e-16
+  },
+  "short_cpu_cuda_parity": {
+    "backend": "CUDA",
+    "cpu_seconds": 0.8306284419995791,
+    "cuda_seconds": 0.5247845999983838,
+    "body_position_errors": {
+      "Sun": {
+        "max_position_difference_au": 3.253312301671711e-19,
+        "rms_position_difference_au": 1.0339103829172827e-19,
+        "final_position_difference_au": 3.253312301671711e-19
+      },
+      "Mercury": {
+        "max_position_difference_au": 2.895460315418357e-13,
+        "rms_position_difference_au": 1.2811819384130484e-13,
+        "final_position_difference_au": 2.895460315418357e-13
+      },
+      "Venus": {
+        "max_position_difference_au": 2.5275962810088854e-14,
+        "rms_position_difference_au": 1.4785585150012067e-14,
+        "final_position_difference_au": 1.9567485190286908e-14
+      },
+      "Earth": {
+        "max_position_difference_au": 5.02722743619398e-15,
+        "rms_position_difference_au": 1.6915495680850959e-15,
+        "final_position_difference_au": 5.02722743619398e-15
+      },
+      "Mars": {
+        "max_position_difference_au": 4.242178920478104e-15,
+        "rms_position_difference_au": 1.784734555124197e-15,
+        "final_position_difference_au": 4.0943002132167226e-15
+      },
+      "Jupiter": {
+        "max_position_difference_au": 2.220446049250313e-16,
+        "rms_position_difference_au": 4.210895240770545e-17,
+        "final_position_difference_au": 2.220446049250313e-16
+      },
+      "Saturn": {
+        "max_position_difference_au": 0.0,
+        "rms_position_difference_au": 0.0,
+        "final_position_difference_au": 0.0
+      },
+      "Uranus": {
+        "max_position_difference_au": 0.0,
+        "rms_position_difference_au": 0.0,
+        "final_position_difference_au": 0.0
+      },
+      "Neptune": {
+        "max_position_difference_au": 0.0,
+        "rms_position_difference_au": 0.0,
+        "final_position_difference_au": 0.0
+      }
+    }
+  },
+  "runs": [
+    {
+      "dt_years": 0.0001,
+      "steps": 1000000,
+      "record_interval": 10,
+      "expected_snapshots": 100001,
+      "actual_snapshots": 100001,
+      "final_time_years": 100.0,
+      "recorded_cadence_years": 0.001000000000000334,
+      "backend": "CUDA",
+      "elapsed_seconds": 44.60192553700108,
+      "perihelia_count": 415,
+      "first_perihelion_time_years": 0.13452822380214796,
+      "last_perihelion_time_years": 99.84371567990469,
+      "mean_period_days": 87.96806936797452,
+      "period_std_days": 0.0005859065677254442,
+      "precession_arcsec_per_century": -523.9634422003924,
+      "perihelion_fit_rms_arcsec": 7.984178378077479,
+      "energy_endpoint_drift_pct": 1.4990153313432523e-09,
+      "energy_relative_band": 3.845240500076068e-09,
+      "timeseries_file": "mercury_timeseries_dt_0p00010000.csv",
+      "perihelia_file": "mercury_perihelia_dt_0p00010000.csv"
+    },
+    {
+      "dt_years": 5e-05,
+      "steps": 2000000,
+      "record_interval": 20,
+      "expected_snapshots": 100001,
+      "actual_snapshots": 100001,
+      "final_time_years": 100.0,
+      "recorded_cadence_years": 0.001000000000000334,
+      "backend": "CUDA",
+      "elapsed_seconds": 78.90821303900157,
+      "perihelia_count": 415,
+      "first_perihelion_time_years": 0.13452819570464608,
+      "last_perihelion_time_years": 99.84371992901978,
+      "mean_period_days": 87.96807314152984,
+      "period_std_days": 0.000585823787871499,
+      "precession_arcsec_per_century": 262.8496011544985,
+      "perihelion_fit_rms_arcsec": 7.981299648767276,
+      "energy_endpoint_drift_pct": 3.777581265211661e-10,
+      "energy_relative_band": 9.613524499673993e-10,
+      "timeseries_file": "mercury_timeseries_dt_0p00005000.csv",
+      "perihelia_file": "mercury_perihelia_dt_0p00005000.csv"
+    },
+    {
+      "dt_years": 2.5e-05,
+      "steps": 4000000,
+      "record_interval": 40,
+      "expected_snapshots": 100001,
+      "actual_snapshots": 100001,
+      "final_time_years": 100.0,
+      "recorded_cadence_years": 0.001000000000000334,
+      "backend": "CUDA",
+      "elapsed_seconds": 157.6554072459985,
+      "perihelia_count": 415,
+      "first_perihelion_time_years": 0.13452818868040167,
+      "last_perihelion_time_years": 99.84372099133238,
+      "mean_period_days": 87.9680740849484,
+      "period_std_days": 0.0005858026406203233,
+      "precession_arcsec_per_century": 459.55592079187284,
+      "perihelion_fit_rms_arcsec": 7.9807748098660065,
+      "energy_endpoint_drift_pct": 6.83256629027196e-11,
+      "energy_relative_band": 2.4049928750419264e-10,
+      "timeseries_file": "mercury_timeseries_dt_0p00002500.csv",
+      "perihelia_file": "mercury_perihelia_dt_0p00002500.csv"
+    }
+  ],
+  "convergence": {
+    "observed_order": 1.9999775658048768,
+    "richardson_0001_00005": 525.1206156061288,
+    "richardson_00005_000025": 525.124694004331,
+    "richardson_difference": 0.004078398202182143
+  },
+  "initial_bodies": [
+    {
+      "name": "Sun",
+      "mass_solar": 1.0,
+      "position_au": [
+        -0.0007824405130087138,
+        -0.004915087666414533,
+        8.435951028403051e-05
+      ],
+      "velocity_au_per_year": [
+        0.0020760276190547613,
+        0.0011737468900234723,
+        -4.531302933973043e-05
+      ]
+    },
+    {
+      "name": "Mercury",
+      "mass_solar": 1.6601e-07,
+      "position_au": [
+        -0.21031115071278392,
+        -0.4175367393760054,
+        -0.014389697815362085
+      ],
+      "velocity_au_per_year": [
+        7.095096221784011,
+        -4.1528921858449745,
+        -0.9904116856496501
+      ]
+    },
+    {
+      "name": "Venus",
+      "mass_solar": 2.4478e-06,
+      "position_au": [
+        -0.36700860127232593,
+        0.6125574758524295,
+        0.02966206603471996
+      ],
+      "velocity_au_per_year": [
+        -6.377282034556588,
+        -3.8085227056620687,
+        0.31612667343340023
+      ]
+    },
+    {
+      "name": "Earth",
+      "mass_solar": 3.0035e-06,
+      "position_au": [
+        0.052519480903013754,
+        0.9775605241812808,
+        8.520945980309693e-05
+      ],
+      "velocity_au_per_year": [
+        -6.375106632076717,
+        0.31807337320556606,
+        -4.612852492197809e-05
+      ]
+    },
+    {
+      "name": "Mars",
+      "mass_solar": 3.2272e-07,
+      "position_au": [
+        -0.8890758346366374,
+        1.37091627025207,
+        0.050758486041502245
+      ],
+      "velocity_au_per_year": [
+        -4.098080975602017,
+        -2.336674135517239,
+        0.051831047645142084
+      ]
+    },
+    {
+      "name": "Jupiter",
+      "mass_solar": 0.00095479,
+      "position_au": [
+        -3.921903143221992,
+        3.604910154304911,
+        0.07284926310992965
+      ],
+      "velocity_au_per_year": [
+        -1.8997881263258352,
+        -1.89966700439286,
+        0.05049134872624369
+      ]
+    },
+    {
+      "name": "Saturn",
+      "mass_solar": 0.00028588,
+      "position_au": [
+        9.140998714193659,
+        2.193597134150525,
+        -0.4014409786881179
+      ],
+      "velocity_au_per_year": [
+        -0.5852193010746961,
+        1.9776741411743681,
+        -0.011205997225068907
+      ]
+    },
+    {
+      "name": "Uranus",
+      "mass_solar": 4.3662e-05,
+      "position_au": [
+        8.670437684556981,
+        17.37581874090607,
+        -0.04857416038619308
+      ],
+      "velocity_au_per_year": [
+        -1.293293030063528,
+        0.5752903904626653,
+        0.01880257194357296
+      ]
+    },
+    {
+      "name": "Neptune",
+      "mass_solar": 5.1514e-05,
+      "position_au": [
+        29.822951241014387,
+        1.603026857960008,
+        -0.720528805904267
+      ],
+      "velocity_au_per_year": [
+        -0.06708934169257172,
+        1.1521341422673503,
+        -0.022110065536832233
+      ]
+    }
+  ]
+}
