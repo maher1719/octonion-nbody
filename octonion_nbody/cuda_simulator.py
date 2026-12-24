@@ -64,20 +64,35 @@ class CudaNBodySimulator:
         self.d_mass = cp.asarray(mass_host)
         self.d_acc = cp.empty((self._n, 3), dtype=cp.float64)
         self.d_pot = cp.empty((self._n,), dtype=cp.float64)
+        self.d_fallback = cp.zeros((1,), dtype=cp.int32)
 
         self._launch_forces()
 
     def _launch_forces(self) -> None:
         assert self.force_law._kernel is not None
+        self.d_fallback.fill(0)
         self.force_law._kernel(
             (self._grid,),
             (self.block_size,),
             self.force_law.kernel_args(
-                self.d_pos, self.d_mass, self._n, self.d_acc, self.d_pot
+                self.d_pos,
+                self.d_mass,
+                self._n,
+                self.d_acc,
+                self.d_pot,
+                self.d_fallback,
             ),
             shared_mem=self.force_law.shared_mem_bytes,
         )
-
+        if int(cp.asnumpy(self.d_fallback)[0]) != 0:
+             pos_host = cp.asnumpy(self.d_pos)
+             mass_host = cp.asnumpy(self.d_mass)
+             acc_host, pot_val = super(
+                 CudaNonAssociativeGravityLaw, self.force_law
+             ).all_pairs_accelerations_and_potential(pos_host, mass_host)
+             self.d_acc = cp.asarray(np.ascontiguousarray(acc_host, dtype=np.float64))
+             self.d_pot.fill(0.0)
+             self.d_pot[0] = pot_val
     def step(self, dt: float) -> None:
         if self._cpu_fallback is not None:
             self._cpu_fallback.step(dt)
